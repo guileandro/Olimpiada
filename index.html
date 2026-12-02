@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena de Problemas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gincana escolar de investigação, alegre e legível no projetor
+   IDEA: cada bloco é um caso a resolver; o painel é o placar de uma olimpíada
+   PICTURE: cenários grandes e clicáveis (armários, quadro de evidências, mapa cartesiano)
+   COLOUR and TYPE: laranja robótica, azul estação, magenta mapa; Lilita One + Nunito
+   LAYOUT: dossiê à esquerda, cenário à direita; painel com cronômetro fixo no topo */
+:root{color-scheme:light dark;--bg:light-dark(#fff8ef,#16130f);--ink:light-dark(#1d1914,#fbf3e8);--soft:light-dark(#f4e8d8,#2a241d);--line:light-dark(#e3d3be,#3d342a);--mut:light-dark(#6c6052,#b9aa92);--b1:#f2622e;--b2:#2563eb;--b3:#c92a68;--ok:#1d8a4a;--bad:#c62828;--gold:#f2b705}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Lilita One",Nunito,system-ui,sans-serif;font-weight:400;line-height:1.08;text-wrap:balance;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 16px;font-weight:800;background:var(--soft)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:8px 12px;min-height:44px;font-size:16px}
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(16px,2.5vw,32px) max(3vw,16px)}
+.hide{display:none!important}
+.mut{color:var(--mut)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.prim{background:var(--ink);color:var(--bg)}
+/* landing */
+.land h1{font-size:clamp(36px,5vw,58px)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:22px 0}
+.gcard{border-radius:22px;padding:22px;color:#fff;display:flex;flex-direction:column;gap:10px;min-height:230px}
+.gcard h2{font-size:30px}.gcard button{background:#fff;color:#1d1914;margin-top:auto;align-self:flex-start}
+.g1{background:var(--b1)}.g2{background:var(--b2)}.g3{background:var(--b3)}
+/* jogo */
+.gtop{color:#fff;padding:12px max(3vw,16px);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.gtop h1{font-size:26px;flex:1}
+.luzes{display:flex;gap:8px}.luzes i{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.25);border:2px solid rgba(255,255,255,.6)}
+.luzes i.ok{background:#7CFC9A;border-color:#fff}.luzes i.x{background:#ffb3b3;border-color:#fff}.luzes i.at{box-shadow:0 0 0 4px rgba(255,255,255,.45)}
+.gbody{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:22px;align-items:start}
+.dossie{background:var(--soft);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;position:sticky;top:12px}
+.dossie h2{font-size:24px}
+.dossie .en{font-weight:700;font-size:17px;white-space:pre-line}
+.tag{display:inline-block;border-radius:999px;padding:3px 12px;font-weight:900;font-size:14px;color:#fff}
+.term{background:#14181f;color:#b9f6ca;border-radius:14px;padding:12px;font-family:ui-monospace,Consolas,monospace}
+.term label{display:block;font-size:13px;color:#8fd3a5;margin-bottom:6px}
+.term input{width:100%;background:#0b0e13;border-color:#2c3a33;color:#d6ffe2;font-family:inherit}
+.term .row{margin-top:8px}.term button{background:#2fbf71;color:#08130c}
+.fb{border-radius:12px;padding:10px 12px;font-weight:800}
+.fb.ok{background:#d8f3e2;color:#10512a}.fb.err{background:#fde1df;color:#7d1515}.fb.info{background:#fff1c2;color:#5a4300}
+.dica{border-left:5px solid var(--gold);background:var(--bg);padding:8px 12px;border-radius:0 10px 10px 0}
+.mini{border-collapse:collapse;font-size:15px;margin:4px 0;background:var(--bg);border-radius:8px;overflow:hidden}
+.mini td,.mini th{border:1px solid var(--line);padding:3px 8px;text-align:center}
+.mini th{background:var(--line)}
+.minis{display:flex;gap:10px;flex-wrap:wrap}
+.cena{background:#1c1f26;border-radius:22px;padding:10px;position:relative}
+.cena svg{width:100%;height:auto;display:block}
+.cena .obj{cursor:pointer}
+.cena .obj:hover .hl,.cena .obj:focus .hl{stroke:#ffe066;stroke-width:5}
+.coord{position:absolute;top:16px;right:20px;background:#fff;color:#1d1914;border-radius:10px;padding:4px 10px;font-weight:900}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fim{position:fixed;inset:0;background:rgba(10,10,14,.72);display:grid;place-items:center;padding:20px;z-index:20}
+.fimbox{background:var(--bg);border-radius:26px;padding:32px;max-width:560px;width:100%;text-align:center}
+.fimbox h2{font-size:40px}
+.codigo{font-family:"Lilita One";font-size:clamp(44px,7vw,72px);letter-spacing:.08em;margin:12px 0}
+/* painel */
+.ptop{background:#1d1914;color:#fff;padding:10px max(2vw,14px);display:flex;gap:14px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:10}
+.ptop h1{font-size:22px}
+.relogio{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+.tempo{font-family:"Lilita One";font-size:38px;min-width:120px;text-align:center;background:#2c2620;border-radius:12px;padding:0 14px;cursor:pointer;font-variant-numeric:tabular-nums}
+.tempo.fim1{background:#c62828;animation:pisca 1s infinite}.tempo.quase{background:#b66d00}
+@keyframes pisca{50%{opacity:.5}}
+.ptop button,.ptop select,.ptop input{background:#3a322a;color:#fff;border-color:#55493d}
+.ptop .on{background:var(--gold);color:#1d1914}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.placar{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.team{background:var(--soft);border-radius:22px;padding:16px;text-align:center;position:relative}
+.team svg{width:120px;height:120px}
+.team .nm{font-weight:900;font-size:20px}
+.team .pt{font-family:"Lilita One";font-size:46px;line-height:1}
+.team .rk{position:absolute;top:10px;left:10px;background:var(--ink);color:var(--bg);border-radius:999px;padding:2px 10px;font-weight:900}
+.team.r1{background:#ffe7a3}.team.r2{background:#e6e9ef}.team.r3{background:#f6d2b6}
+:root[data-theme=dark] .team.r1,:root[data-theme=dark] .team.r2,:root[data-theme=dark] .team.r3{color:#1d1914}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .team.r1,:root:not([data-theme=light]) .team.r2,:root:not([data-theme=light]) .team.r3{color:#1d1914}}
+table.lanc{border-collapse:collapse;width:100%}
+.lanc th,.lanc td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+.lanc th{font-size:14px}.lanc td:first-child,.lanc th:first-child{text-align:left}
+.step{display:inline-flex;align-items:center;gap:4px}.step button{min-height:34px;padding:2px 10px}
+.step b{min-width:22px;display:inline-block}
+.scroll{overflow-x:auto}
+.box{background:var(--soft);border-radius:18px;padding:16px;margin-top:18px}
+.box h3{font-size:22px;margin-bottom:8px}
+.mtiny svg{width:44px;height:44px;vertical-align:middle}
+.olq{font-size:clamp(26px,3vw,40px);font-weight:900;line-height:1.25;margin:14px 0}
+.olteams{display:flex;gap:10px;flex-wrap:wrap}
+.olteams button{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 6px}
+.olteams svg{width:40px;height:40px}
+.olteams button.resp{background:var(--gold);color:#1d1914}
+.resp-box{background:#d8f3e2;color:#10512a;border-radius:16px;padding:14px 18px;font-size:22px;font-weight:800;margin-top:14px}
+.bigt{position:fixed;inset:0;background:#1d1914;color:#fff;display:grid;place-items:center;z-index:30;cursor:pointer}
+.bigt div{font-family:"Lilita One";font-size:min(30vw,52vh);font-variant-numeric:tabular-nums}
+@media(max-width:860px){.gbody{grid-template-columns:1fr}.dossie{position:static}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- respostas ---------- */
+function num(s){
+  s=String(s).replace(/−/g,'-').replace(/[^\d,.\/%-]/g,'');if(!s)return NaN;let pct=false;
+  if(s.endsWith('%')){pct=true;s=s.slice(0,-1)}
+  if(s.includes('/')){const [a,b]=s.split('/');const v=num(a)/num(b);return pct?v/100:v}
+  if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'');
+  const v=Number(s.replace(',','.'));return pct?v/100:v;
+}
+function confere(d,txt){
+  let v=num(txt);if(isNaN(v))return false;
+  if(d.p){if(v>1&&v<=100&&!/[\/%]/.test(txt))v=v/100;return Math.abs(v-d.r)<0.004}
+  return Number.isInteger(d.r)?Math.abs(v-d.r)<1e-9:Math.abs(v-d.r)<=Math.abs(d.r)*0.005+0.001;
+}
+
+/* ---------- código ---------- */
+let INV=1;for(let i=1;i<100000;i++){if((7919*i)%100000===1){INV=i;break}}
+function gerarCodigo(b,mask){const s=Math.floor(Math.random()*100);const v=(s*4+b)*32+mask;const e=(v*7919+12345)%100000;const c=(e*37+11)%97;return String(e).padStart(5,'0')+String(c).padStart(2,'0')}
+function lerCodigo(str){const d=String(str).replace(/\D/g,'');if(d.length!==7)return null;const e=+d.slice(0,5),c=+d.slice(5);if((e*37+11)%97!==c)return null;let v=((e-12345)%100000+100000)%100000;v=(v*INV)%100000;const mask=v%32,b=Math.floor(v/32)%4,s=Math.floor(v/128);if(b<1||b>3||s>99)return null;let n=0;for(let k=0;k<5;k++)if(mask>>k&1)n++;return {b,mask,n}}
+const fmtCod=c=>c.slice(0,4)+' '+c.slice(4);
+
+/* ---------- mascotes ---------- */
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mix(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const t=amt<0?0:255,p=Math.abs(amt);r=Math.round(r+(t-r)*p);g=Math.round(g+(t-g)*p);b=Math.round(b+(t-b)*p);return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
+const CORES=['#ff8a5b','#5bb8f5','#ffcc4d','#6fcf8f','#b78cf2','#ff94c6','#5fd0c0','#f4a259','#9ad35b','#ff6f6f'];
+function mascote(seed){
+  const R=rng(seed),pk=a=>a[Math.floor(R()*a.length)];
+  const c=pk(CORES),d=mix(c,-.22),l=mix(c,.45),ink='#2a211a';
+  const forma=pk([0,1,2]),olho=pk([0,1,2,3]),boca=pk([0,1,2,3]),topo=pk([0,1,2,3,4,5]);
+  let s='';
+  if(topo===0)s+=`<path d="M30 50 L34 16 L56 36Z M90 50 L86 16 L64 36Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M36 40 L37 25 L47 34Z M84 40 L83 25 L73 34Z" fill="#ffb3cf"/>`;
+  if(topo===1)s+=`<ellipse cx="45" cy="24" rx="8" ry="22" fill="${c}" stroke="${d}" stroke-width="3" transform="rotate(-12 45 24)"/><ellipse cx="75" cy="24" rx="8" ry="22" fill="${c}" stroke="${d}" stroke-width="3" transform="rotate(12 75 24)"/>`;
+  if(topo===2)s+=`<path d="M50 36 L42 12 M70 36 L78 12" stroke="${ink}" stroke-width="3" stroke-linecap="round"/><circle cx="42" cy="11" r="6" fill="${pk(CORES)}"/><circle cx="78" cy="11" r="6" fill="${pk(CORES)}"/>`;
+  if(topo===3)s+=`<path d="M60 34 L60 14" stroke="#3f8f3a" stroke-width="4" stroke-linecap="round"/><ellipse cx="50" cy="14" rx="10" ry="5" fill="#6fcf6f" transform="rotate(-25 50 14)"/><ellipse cx="70" cy="12" rx="10" ry="5" fill="#6fcf6f" transform="rotate(25 70 12)"/>`;
+  if(topo===4)s+=`<path d="M38 42 L32 14 L52 34Z M82 42 L88 14 L68 34Z" fill="#fff2d9" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  s+=`<ellipse cx="44" cy="106" rx="11" ry="6" fill="${d}"/><ellipse cx="76" cy="106" rx="11" ry="6" fill="${d}"/>`;
+  if(forma===0)s+=`<ellipse cx="60" cy="68" rx="40" ry="38" fill="${c}" stroke="${d}" stroke-width="3"/>`;
+  if(forma===1)s+=`<rect x="22" y="30" width="76" height="76" rx="30" fill="${c}" stroke="${d}" stroke-width="3"/>`;
+  if(forma===2)s+=`<path d="M60 26 C86 26 100 54 100 78 C100 100 84 108 60 108 C36 108 20 100 20 78 C20 54 34 26 60 26Z" fill="${c}" stroke="${d}" stroke-width="3"/>`;
+  if(topo===5)s+=`<path d="M52 32 Q56 20 62 30 Q66 18 70 32" fill="none" stroke="${d}" stroke-width="4" stroke-linecap="round"/>`;
+  s+=`<ellipse cx="60" cy="86" rx="24" ry="16" fill="${l}"/>`;
+  if(olho===0)s+=`<circle cx="46" cy="62" r="7" fill="${ink}"/><circle cx="74" cy="62" r="7" fill="${ink}"/><circle cx="48.5" cy="59.5" r="2.4" fill="#fff"/><circle cx="76.5" cy="59.5" r="2.4" fill="#fff"/>`;
+  if(olho===1)s+=`<path d="M39 64 Q46 54 53 64 M67 64 Q74 54 81 64" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`;
+  if(olho===2)s+=`<circle cx="45" cy="60" r="11" fill="#fff" stroke="${ink}" stroke-width="2"/><circle cx="75" cy="60" r="11" fill="#fff" stroke="${ink}" stroke-width="2"/><circle cx="47" cy="62" r="5.5" fill="${ink}"/><circle cx="73" cy="62" r="5.5" fill="${ink}"/><circle cx="49" cy="59" r="1.8" fill="#fff"/><circle cx="75" cy="59" r="1.8" fill="#fff"/>`;
+  if(olho===3)s+=`<circle cx="60" cy="58" r="15" fill="#fff" stroke="${ink}" stroke-width="2.5"/><circle cx="60" cy="60" r="7.5" fill="${ink}"/><circle cx="63" cy="56" r="2.6" fill="#fff"/>`;
+  s+=`<ellipse cx="34" cy="76" rx="7" ry="4.5" fill="#ff7aa8" opacity=".55"/><ellipse cx="86" cy="76" rx="7" ry="4.5" fill="#ff7aa8" opacity=".55"/>`;
+  if(boca===0)s+=`<path d="M51 77 Q60 86 69 77" fill="none" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`;
+  if(boca===1)s+=`<path d="M50 76 Q60 94 70 76Z" fill="${ink}"/><path d="M55 85 Q60 90 65 85" fill="#ff7a8a"/>`;
+  if(boca===2)s+=`<path d="M53 77 q3.5 5 7 0 q3.5 5 7 0" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`;
+  if(boca===3)s+=`<ellipse cx="60" cy="80" rx="4" ry="5" fill="${ink}"/>`;
+  return `<svg viewBox="0 0 120 120" aria-hidden="true">${s}</svg>`;
+}
+
+/* ---------- jogos ---------- */
+const JOGOS={
+1:{titulo:'O cofre da robótica',cor:'var(--b1)',cena:'armarios',obj:'armário',
+ intro:'A Feira de Robótica vai começar, mas o troféu ficou trancado no cofre. Cada desafio diz qual armário abrir. Resolvam no papel, digitem a resposta no terminal e depois abram, no corredor, o armário que tem esse número. Cada armário aberto acende uma luz do cofre.',
+ rotulos:['24','5/36','336','1/9','12','1/3','6','1/2','112','4/36','1/36','3/8','56','1/6','8','2/3','16','1/12','6/36','1/4'],
+ desafios:[
+  {t:'Bilhete 1\nA senha do primeiro armário é a quantidade de anagramas da palavra ROBO.',r:12,alvo:'12',dica:'Quantas letras? Alguma se repete? Trocar duas letras iguais de lugar não cria anagrama novo.',item:'engrenagem'},
+  {t:'Bilhete 2\nDentro do armário havia a lista dos 8 juízes da feira. A comissão final terá 3 juízes, todos com a mesma função. Quantas comissões diferentes são possíveis?',r:56,alvo:'56',dica:'A ordem importa? Conte como se importasse (8 × 7 × 6) e divida pelas ordens de 3 pessoas.',item:'chip'},
+  {t:'Bilhete 3\nDois dados comuns decidem a arena. A equipe vai para a arena 8 se a soma dos dados for 8. Qual a probabilidade? (Fração, decimal ou %.)',r:5/36,p:1,alvo:'5/36',dica:'O espaço amostral tem 6 × 6 = 36 pares. Liste os pares com soma 8: (2,6), (3,5)...',item:'dado'},
+  {t:'Bilhete 4\nNa caixa há 4 baterias e 1 delas está descarregada. O robô pega 2 baterias ao acaso, uma após a outra, sem reposição. Qual a probabilidade de nenhuma das duas ser a descarregada?',r:1/2,p:1,alvo:'1/2',dica:'1ª boa: 3 em 4. Sem reposição, a 2ª boa: 2 em 3. Multiplique.',item:'bateria'},
+  {t:'Bilhete 5\nA roleta do bônus tem um setor azul de 180°, um verde de 120° e um dourado de 60°. Girando duas vezes, qual a probabilidade de dar dourado nas duas?',r:1/36,p:1,alvo:'1/36',dica:'Os setores não são iguais. Dourado = 60° de 360°. Duas vezes seguidas: multiplique.',item:'trofeu'}
+ ]},
+2:{titulo:'O caso da estação meteorológica',cor:'var(--b2)',cena:'quadro',obj:'ficha',
+ intro:'Alguém mexeu nos dados da estação meteorológica da escola. No quadro de investigação há fichas de evidência. Resolvam cada desafio e liguem ao arquivo central a ficha com o resultado certo. Algumas fichas são pistas falsas.',
+ rotulos:['18','Tabela A','16,5','40','Sensor B','26','Tabela B','22','30','Sensor A','16','37','43','Tabela C','21,5','Sensor C'],
+ desafios:[
+  {t:'Evidência 1\nChuva registrada em 6 dias (mm): 18, 12, 25, 15, 30, 12. Qual é a mediana?',r:16.5,alvo:'16,5',dica:'Ordene os valores. Com quantidade par, a mediana é a média dos dois do meio.'},
+  {t:'Evidência 2\nNos 4 primeiros dias a média de chuva foi 20 mm. Com o 5º dia, a média passou a 22 mm. Quanto choveu no 5º dia?',r:30,alvo:'30',dica:'Soma dos 4 dias = 20 × 4. Soma dos 5 dias = 22 × 5. A diferença é o 5º dia.'},
+  {t:'Evidência 3\nA estação guardou três tabelas. Qual delas NÃO pode ser descrita por uma reta? Liguem a ficha dessa tabela ao arquivo. Atenção: só há uma chance.',modo:'clique',alvo:'Tabela B',tent:1,html:'<div class="minis"><table class="mini"><tr><th colspan=2>Tabela A</th></tr><tr><td>1</td><td>5</td></tr><tr><td>2</td><td>8</td></tr><tr><td>3</td><td>11</td></tr><tr><td>4</td><td>14</td></tr></table><table class="mini"><tr><th colspan=2>Tabela B</th></tr><tr><td>1</td><td>1</td></tr><tr><td>2</td><td>4</td></tr><tr><td>3</td><td>9</td></tr><tr><td>4</td><td>16</td></tr></table><table class="mini"><tr><th colspan=2>Tabela C</th></tr><tr><td>2</td><td>30</td></tr><tr><td>4</td><td>26</td></tr><tr><td>6</td><td>22</td></tr><tr><td>8</td><td>18</td></tr></table></div>',dica:'Calcule quanto o y muda a cada linha. Reta = aumentos (ou quedas) sempre iguais.'},
+  {t:'Evidência 4\nO táxi que leva os técnicos à estação segue um modelo linear: 2 km custam R$ 13 e 5 km custam R$ 22. Quanto custa uma corrida de 12 km, em reais?',r:43,alvo:'43',dica:'De 2 para 5 km o preço subiu R$ 9. Quanto por km? Parta de 5 km e some os 7 km que faltam.'},
+  {t:'Evidência 5\nTrês sensores marcaram média de 20 °C.\nSensor A: 20, 21, 19, 20\nSensor B: 15, 25, 18, 22\nSensor C: 10, 30, 20, 20\nQual é o mais confiável, ou seja, com menor dispersão? Só há uma chance.',modo:'clique',alvo:'Sensor A',tent:1,dica:'Compare a amplitude (maior − menor) de cada sensor. Quanto menor o espalhamento, mais regular.'}
+ ]},
+3:{titulo:'Apagão no mapa',cor:'var(--b3)',cena:'mapa',obj:'ponto',
+ intro:'Apagão na cidade! A central perdeu os registros e precisa reinstalar tudo no mapa. Cada unidade do mapa vale 1 km. Resolvam no papel e cliquem no ponto exato do mapa. O mapa mostra a coordenada sob o mouse.',
+ desafios:[
+  {t:'Ordem 1: semáforo\nA Avenida Leste segue a reta x + y = 8 e a Rua Norte segue a reta x − y = 2. Cliquem no cruzamento para instalar o semáforo.',modo:'ponto',r:[5,3],dica:'Cruzamento = solução do sistema. Some as duas equações para achar x.',marca:'semaforo'},
+  {t:'Ordem 2: gerador\nO gerador de emergência fica exatamente no meio do caminho entre a usina U e o hospital H. Cliquem no ponto.',modo:'ponto',r:[5,4],mostra:['U','H'],dica:'Ponto médio: média dos x e média dos y de U e H.',marca:'gerador'},
+  {t:'Ordem 3: antena\nO posto P tem uma antena que alcança exatamente 5 km. Qual bairro está a exatamente 5 km de P? Cliquem nele. Só há uma chance.',modo:'clique',alvo:'Norte',tent:1,mostra:['P','Norte','Leste','Oeste','Centro'],dica:'Use d = √(Δx² + Δy²) de P até cada bairro.'},
+  {t:'Ordem 4: poste\nA linha de energia passa pelos postes Q1 e Q2 em linha reta. Instalem o novo poste no ponto dessa reta em que x = 3.',modo:'ponto',r:[3,7],mostra:['Q1','Q2'],dica:'Ache a inclinação m = Δy ÷ Δx e a equação y = mx + b. Depois use x = 3.',marca:'poste'},
+  {t:'Ordem 5: robô\nO robô de manutenção segue este fluxograma:\nInício → x = 1 e y = 1 → repita 3 vezes: { x = x + 2 ; y = 2 · y } → vá até (x, y) → Fim.\nCliquem onde o robô vai parar.',modo:'ponto',r:[7,8],dica:'Faça uma tabela: passagem 1, 2 e 3 com os valores de x e y.',marca:'robo'}
+ ]}
+};
+const MAPA={U:[1,2,'Usina U'],H:[9,6,'Hospital H'],P:[1,1,'Posto P'],Norte:[4,5,'Norte'],Leste:[7,3,'Leste'],Oeste:[2,7,'Oeste'],Centro:[5,6,'Centro'],Q1:[0,1,'Q1'],Q2:[2,5,'Q2']};
+
+/* ---------- cenas ---------- */
+function icone(nome,x,y){
+  const g={engrenagem:`<circle cx="${x}" cy="${y}" r="14" fill="#c9d2dc" stroke="#7b8794" stroke-width="6" stroke-dasharray="6 4"/><circle cx="${x}" cy="${y}" r="5" fill="#3b4652"/>`,
+   chip:`<rect x="${x-13}" y="${y-13}" width="26" height="26" rx="4" fill="#2fbf71"/><rect x="${x-6}" y="${y-6}" width="12" height="12" fill="#14532d"/>`,
+   dado:`<rect x="${x-14}" y="${y-14}" width="28" height="28" rx="6" fill="#fff"/><circle cx="${x-6}" cy="${y-6}" r="3" fill="#222"/><circle cx="${x+6}" cy="${y+6}" r="3" fill="#222"/><circle cx="${x}" cy="${y}" r="3" fill="#222"/>`,
+   bateria:`<rect x="${x-9}" y="${y-15}" width="18" height="30" rx="3" fill="#ffd34d"/><rect x="${x-4}" y="${y-19}" width="8" height="5" fill="#ffd34d"/><path d="M${x+2} ${y-9} L${x-4} ${y+2} L${x+1} ${y+2} L${x-2} ${y+10} L${x+5} ${y-2} L${x} ${y-2}Z" fill="#222"/>`,
+   trofeu:`<path d="M${x-12} ${y-14} H${x+12} V${y-4} Q${x+12} ${y+6} ${x} ${y+6} Q${x-12} ${y+6} ${x-12} ${y-4}Z" fill="#f2b705"/><rect x="${x-3}" y="${y+5}" width="6" height="7" fill="#f2b705"/><rect x="${x-9}" y="${y+11}" width="18" height="5" rx="2" fill="#a77800"/>`,
+   vazio:`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" fill="#8a94a0" font-weight="800">vazio</text>`};
+  return g[nome]||g.vazio;
+}
+function cenaArmarios(J,S){
+  const W=820,H=520;let s=`<rect width="${W}" height="${H}" rx="18" fill="#2b3240"/><rect y="${H-40}" width="${W}" height="40" fill="#20262f"/>`;
+  J.rotulos.forEach((lb,i)=>{
+    const col=i%5,row=Math.floor(i/5),x=24+col*112,y=22+row*118,w=100,h=106;
+    const ab=S.abertos[lb];
+    if(ab){
+      s+=`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#151a21"/>${icone(ab,x+w/2,y+h/2+6)}<path d="M${x} ${y} L${x-14} ${y+10} L${x-14} ${y+h-10} L${x} ${y+h}Z" fill="#d9542a"/><rect x="${x+26}" y="${y+6}" width="48" height="20" rx="5" fill="#fff"/><text x="${x+50}" y="${y+21}" text-anchor="middle" font-size="14" font-weight="900" fill="#1d1914">${esc(lb)}</text></g>`;
+    }else{
+      s+=`<g class="obj" data-o="${esc(lb)}" role="button" tabindex="0" aria-label="Armário ${esc(lb)}"><rect class="hl" x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${['#f2622e','#e85a26','#f37440'][(col+row)%3]}" stroke="#a63a14" stroke-width="2"/><path d="M${x+14} ${y+40} h72 M${x+14} ${y+48} h72 M${x+14} ${y+56} h72" stroke="#a63a14" stroke-width="3"/><rect x="${x+20}" y="${y+10}" width="60" height="24" rx="6" fill="#fff"/><text x="${x+50}" y="${y+28}" text-anchor="middle" font-size="17" font-weight="900" fill="#1d1914">${esc(lb)}</text><rect x="${x+80}" y="${y+66}" width="8" height="24" rx="3" fill="#3b2a20"/></g>`;
+    }
+  });
+  const cx=700,cy=250;
+  s+=`<rect x="600" y="80" width="200" height="340" rx="16" fill="#59616e"/><circle cx="${cx}" cy="${cy}" r="78" fill="#8b95a3" stroke="#3b4350" stroke-width="8"/><circle cx="${cx}" cy="${cy}" r="30" fill="#3b4350"/>`;
+  for(let k=0;k<5;k++){const a=-Math.PI/2+k*2*Math.PI/5;const f=S.res[k];s+=`<circle cx="${cx+Math.cos(a)*56}" cy="${cy+Math.sin(a)*56}" r="11" fill="${f===1?'#7CFC9A':f===0?'#ff8a80':'#2a3039'}" stroke="#1a1f26" stroke-width="3"/>`}
+  s+=`<text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">COFRE</text><text x="${cx}" y="400" text-anchor="middle" font-size="14" fill="#dfe5ec" font-weight="800">desafios: ${S.res.length} de 5</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Corredor de armários">${s}</svg>`;
+}
+const POSQ=[[80,70],[215,64],[340,74],[470,66],[600,72],[730,66],[80,250],[215,260],[600,256],[730,248],[80,430],[215,438],[340,428],[470,436],[600,430],[730,438]];
+function cenaQuadro(J,S){
+  const W=820,H=500;let s=`<rect width="${W}" height="${H}" rx="18" fill="#c48a52"/>`;
+  for(let i=0;i<140;i++){const r=rng(i+7);s+=`<circle cx="${r()*W}" cy="${r()*H}" r="${1+r()*2}" fill="#a9733f" opacity=".6"/>`}
+  const cx=410,cy=250;
+  J.rotulos.forEach((lb,i)=>{const [x,y]=POSQ[i];if(S.abertos[lb])s+=`<line x1="${x}" y1="${y}" x2="${cx}" y2="${cy}" stroke="#d1121b" stroke-width="3"/>`});
+  s+=`<g transform="rotate(-3 ${cx} ${cy})"><rect x="${cx-80}" y="${cy-80}" width="160" height="170" fill="#fff"/><rect x="${cx-68}" y="${cy-68}" width="136" height="110" fill="#bfe3f5"/><rect x="${cx-4}" y="${cy-52}" width="8" height="80" fill="#55606e"/><path d="M${cx} ${cy-52} l-30 -6 M${cx} ${cy-52} l30 -6 M${cx} ${cy-52} l0 -24" stroke="#55606e" stroke-width="5" stroke-linecap="round"/><circle cx="${cx+36}" cy="${cy-36}" r="14" fill="#ffd34d"/><text x="${cx}" y="${cy+72}" text-anchor="middle" font-size="14" font-weight="900" fill="#1d1914">ARQUIVO DA ESTAÇÃO</text></g>`;
+  const papeis=['#fff6b0','#ffffff','#ffd6e0','#d6ecff'];
+  J.rotulos.forEach((lb,i)=>{const [x,y]=POSQ[i],rot=((i*37)%9)-4,ab=S.abertos[lb];
+    s+=`<g class="obj" data-o="${esc(lb)}" role="button" tabindex="0" aria-label="Ficha ${esc(lb)}" transform="rotate(${rot} ${x} ${y})"><rect class="hl" x="${x-55}" y="${y-30}" width="110" height="60" rx="4" fill="${papeis[i%4]}" stroke="#7a5a3a" stroke-width="1.5"/><text x="${x}" y="${y+8}" text-anchor="middle" font-size="${lb.length>6?18:24}" font-weight="900" fill="#1d1914">${esc(lb)}</text><circle cx="${x}" cy="${y-26}" r="6" fill="#d1121b"/>${ab?`<text x="${x}" y="${y+26}" text-anchor="middle" font-size="12" font-weight="900" fill="#d1121b">CONFIRMADO</text>`:''}</g>`});
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Quadro de investigação">${s}</svg>`;
+}
+const MX=v=>50+v*46,MY=v=>510-v*46;
+function marcaSVG(tipo,x,y){
+  const X=MX(x),Y=MY(y);
+  return {semaforo:`<rect x="${X-9}" y="${Y-30}" width="18" height="34" rx="4" fill="#222"/><circle cx="${X}" cy="${Y-22}" r="4" fill="#ff4d4d"/><circle cx="${X}" cy="${Y-13}" r="4" fill="#ffd34d"/><circle cx="${X}" cy="${Y-4}" r="4" fill="#4dff88"/>`,
+   gerador:`<rect x="${X-16}" y="${Y-16}" width="32" height="26" rx="4" fill="#ffd34d" stroke="#7a5a00" stroke-width="2"/><path d="M${X+2} ${Y-12} L${X-6} ${Y} L${X} ${Y} L${X-3} ${Y+8} L${X+6} ${Y-4} L${X} ${Y-4}Z" fill="#222"/>`,
+   poste:`<rect x="${X-3}" y="${Y-34}" width="6" height="34" fill="#55606e"/><rect x="${X-12}" y="${Y-36}" width="24" height="5" fill="#55606e"/>`,
+   robo:`<rect x="${X-14}" y="${Y-30}" width="28" height="22" rx="5" fill="#9ad3ff" stroke="#1d4f7a" stroke-width="2"/><circle cx="${X-6}" cy="${Y-19}" r="3" fill="#1d4f7a"/><circle cx="${X+6}" cy="${Y-19}" r="3" fill="#1d4f7a"/><rect x="${X-10}" y="${Y-8}" width="20" height="8" fill="#1d4f7a"/>`}[tipo]||'';
+}
+function cenaMapa(J,S){
+  const W=560,H=560;let s=`<rect width="${W}" height="${H}" rx="18" fill="#f3efe6"/>`;
+  s+=`<path d="M${MX(0)} ${MY(8.6)} C ${MX(3)} ${MY(9.4)} ${MX(6)} ${MY(8)} ${MX(10)} ${MY(9.2)}" stroke="#9cd3f0" stroke-width="18" fill="none" opacity=".8"/>`;
+  for(let i=0;i<=10;i++){s+=`<line x1="${MX(i)}" y1="${MY(0)}" x2="${MX(i)}" y2="${MY(10)}" stroke="${i?'#d9d0c0':'#1d1914'}" stroke-width="${i?1:2.5}"/><line x1="${MX(0)}" y1="${MY(i)}" x2="${MX(10)}" y2="${MY(i)}" stroke="${i?'#d9d0c0':'#1d1914'}" stroke-width="${i?1:2.5}"/><text x="${MX(i)}" y="${MY(0)+20}" text-anchor="middle" font-size="13" fill="#5b5146" font-weight="800">${i}</text><text x="${MX(0)-14}" y="${MY(i)+5}" text-anchor="middle" font-size="13" fill="#5b5146" font-weight="800">${i}</text>`}
+  s+=`<text x="${MX(10)+18}" y="${MY(0)+5}" font-size="15" font-weight="900" fill="#1d1914">x</text><text x="${MX(0)-4}" y="${MY(10)-12}" font-size="15" font-weight="900" fill="#1d1914">y</text>`;
+  const d=J.desafios[S.i]||{},mostra=new Set(d.mostra||[]);
+  S.marcas.forEach(m=>{s+=`<g style="pointer-events:none">${marcaSVG(m[0],m[1],m[2])}</g>`});
+  s+=`<rect id="plano" x="${MX(0)-23}" y="${MY(10)-23}" width="${46*11}" height="${46*11}" fill="transparent" style="cursor:crosshair"/><g id="mira" class="hide" style="pointer-events:none"><circle r="10" fill="none" stroke="#c92a68" stroke-width="3"/><circle r="3" fill="#c92a68"/></g>`;
+  Object.entries(MAPA).forEach(([k,[x,y,nome]])=>{
+    if(!mostra.has(k))return;
+    const cl=d.modo==='clique';
+    s+=`<g class="${cl?'obj':''}" style="${cl?'':'pointer-events:none'}" ${cl?`data-o="${k}" role="button" tabindex="0" aria-label="${nome}"`:''}><circle class="hl" cx="${MX(x)}" cy="${MY(y)}" r="${cl?13:9}" fill="${cl?'#c92a68':'#1d1914'}" stroke="#fff" stroke-width="3"/><rect x="${MX(x)+12}" y="${MY(y)-26}" width="${nome.length*8+16}" height="22" rx="6" fill="#fff" stroke="#1d1914"/><text x="${MX(x)+20}" y="${MY(y)-10}" font-size="13" font-weight="900" fill="#1d1914">${nome}</text></g>`});
+
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa cartesiano da cidade">${s}</svg>`;
+}
+
+/* ---------- motor do jogo ---------- */
+function jogo(b){
+  const J=JOGOS[b],K='arena3-jogo'+b;
+  let S=store.get(K,null)||{i:0,fase:'resolver',tent:0,res:[],abertos:{},marcas:[],codigo:null,dicas:0};
+  const save=()=>store.set(K,S);
+  function render(msg){
+    const d=J.desafios[S.i];
+    const luzes=J.desafios.map((_,k)=>`<i class="${S.res[k]===1?'ok':S.res[k]===0?'x':k===S.i?'at':''}"></i>`).join('');
+    let cena=J.cena==='armarios'?cenaArmarios(J,S):J.cena==='quadro'?cenaQuadro(J,S):cenaMapa(J,S);
+    let painel='';
+    if(d){
+      const modo=d.modo||'digitar',tmax=d.tent||3;
+      painel=`<span class="tag" style="background:${J.cor}">Desafio ${S.i+1} de 5</span><div class="en">${esc(d.t)}</div>${d.html||''}`;
+      if(modo==='digitar'&&S.fase==='resolver')painel+=`<form class="term" id="tf"><label for="tin">TERMINAL · tentativa ${S.tent+1} de ${tmax}</label><input id="tin" autocomplete="off" placeholder="digite a resposta"><div class="row"><button type="submit">Enviar</button></div></form>`;
+      if(modo==='digitar'&&S.fase==='achar')painel+=`<div class="fb info">Resposta aceita! Agora encontrem no cenário ${J.obj==='armário'?'o armário':'a ficha'} com esse valor e cliquem nele.</div>`;
+      if(modo==='clique')painel+=`<div class="fb info">Cliquem ${J.cena==='mapa'?'no bairro':'na ficha'} certo no cenário. Chances: ${tmax-S.tent}.</div>`;
+      if(modo==='ponto')painel+=`<div class="fb info">Cliquem no ponto do mapa. Tentativa ${S.tent+1} de ${tmax}.</div>`;
+      painel+=`<div id="fb" aria-live="polite">${msg||''}</div><div id="dc"></div><button type="button" id="bd">Ver dica do roteiro</button>`;
+    }
+    app.innerHTML=`<header class="gtop" style="background:${J.cor}"><h1>Bloco ${b} · ${esc(J.titulo)}</h1><div class="luzes" aria-label="Progresso">${luzes}</div><button type="button" id="sair" style="background:#fff;color:#1d1914">Início</button></header>
+    <main class="wrap"><div class="gbody"><aside class="dossie"><h2>Dossiê</h2><p class="mut" style="margin:0">${esc(J.intro)}</p>${painel}</aside><section class="cena" id="cena">${cena}${J.cena==='mapa'?'<div class="coord" id="coord">( , )</div>':''}</section></div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" id="rst" class="mut">Reiniciar este jogo</button></div></main>`;
+    $('#sair').onclick=()=>{location.hash=''};
+    $('#rst').onclick=e=>{if(e.target.dataset.c){localStorage.removeItem(K);S=store.get(K,null)||{i:0,fase:'resolver',tent:0,res:[],abertos:{},marcas:[],codigo:null,dicas:0};render()}else{e.target.dataset.c=1;e.target.textContent='Clique de novo para apagar o progresso'}};
+    if(!d){fim();return}
+    $('#bd').onclick=()=>{$('#dc').innerHTML=`<div class="dica"><b>Dica:</b> ${esc(d.dica)}</div>`;$('#bd').remove();S.dicas++;save()};
+    const tf=$('#tf');
+    if(tf){tf.onsubmit=e=>{e.preventDefault();const t=$('#tin').value;if(!t.trim())return;
+      if(confere(d,t)){S.fase='achar';save();render('<div class="fb ok">Correto!</div>')}
+      else{S.tent++;if(S.tent>=(d.tent||3)){falhou(d)}else{save();render(`<div class="fb err">Ainda não. Releiam o que a pergunta pede e confiram os dados. Restam ${(d.tent||3)-S.tent} tentativas.</div>`)}}};
+      setTimeout(()=>$('#tin')&&$('#tin').focus(),30)}
+    app.querySelectorAll('.obj').forEach(o=>{const go=()=>clicaObj(o);o.onclick=go;o.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+    if(J.cena==='mapa'){
+      const svg=$('#cena svg'),pl=$('#plano'),mira=$('#mira');
+      const pt=e=>{const r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*560,sy=(e.clientY-r.top)/r.height*560;return [Math.round((sx-50)/46),Math.round((510-sy)/46)]};
+      pl.onmousemove=e=>{const [x,y]=pt(e);if(x<0||x>10||y<0||y>10)return;$('#coord').textContent=`(${x}, ${y})`;mira.classList.remove('hide');mira.setAttribute('transform',`translate(${MX(x)} ${MY(y)})`)};
+      pl.onclick=e=>{if((d.modo||'')!=='ponto')return;const [x,y]=pt(e);if(x<0||x>10||y<0||y>10)return;
+        if(x===d.r[0]&&y===d.r[1]){if(d.marca)S.marcas.push([d.marca,x,y]);acerto(d)}
+        else{S.tent++;if(S.tent>=(d.tent||3)){if(d.marca)S.marcas.push([d.marca,d.r[0],d.r[1]]);falhou(d)}else{save();render(`<div class="fb err">(${x}, ${y}) não é o ponto. Refaçam a conta no papel. Restam ${(d.tent||3)-S.tent} tentativas.</div>`)}}};
+    }
+  }
+  function clicaObj(o){
+    const d=J.desafios[S.i];if(!d)return;const id=o.dataset.o,modo=d.modo||'digitar';
+    if(modo==='digitar'){
+      if(S.fase!=='achar'){$('#fb').innerHTML='<div class="fb info">Primeiro resolvam e digitem a resposta no terminal.</div>';return}
+      if(id===d.alvo){S.abertos[id]=d.item||'ok';acerto(d)}else{o.classList.add('shake');$('#fb').innerHTML=`<div class="fb err">${J.obj==='armário'?'Esse armário não abre.':'Essa ficha não confere.'} Procurem o valor certo.</div>`;setTimeout(()=>o.classList.remove('shake'),400)}
+      return}
+    if(modo==='clique'){
+      if(id===d.alvo){S.abertos[id]='ok';acerto(d)}else{S.tent++;if(S.tent>=(d.tent||3)){S.abertos[d.alvo]='ok';falhou(d)}else{save();render('<div class="fb err">Não é esse. Tentem de novo.</div>')}}
+    }
+  }
+  function acerto(d){S.res[S.i]=1;proximo('<div class="fb ok">Desafio resolvido! Próximo bilhete liberado.</div>')}
+  function falhou(d){
+    const resp=Array.isArray(d.r)?`(${d.r[0]}, ${d.r[1]})`:(d.alvo||d.r);
+    if((d.modo||'digitar')==='digitar')S.abertos[d.alvo]=d.item||'ok';
+    S.res[S.i]=0;proximo(`<div class="fb err">As tentativas acabaram. A resposta era ${esc(resp)}. Anotem para discutir depois.</div>`)}
+  function proximo(msg){S.i++;S.fase='resolver';S.tent=0;if(S.i>=5&&!S.codigo){let m=0;S.res.forEach((v,k)=>{if(v===1)m|=1<<k});S.codigo=gerarCodigo(b,m)}save();render(msg)}
+  function fim(){
+    const n=S.res.filter(v=>v===1).length;
+    const ov=document.createElement('div');ov.className='fim';
+    ov.innerHTML=`<div class="fimbox"><h2 style="color:${J.cor}">Caso encerrado!</h2><p>Vocês resolveram <b>${n} de 5</b> desafios. Chamem o professor e digam o código da equipe:</p><div class="codigo">${fmtCod(S.codigo)}</div><p class="mut">O professor lança o código no painel para registrar os pontos.</p><button type="button" class="prim" id="vcena">Ver o cenário</button></div>`;
+    document.body.appendChild(ov);$('#vcena').onclick=()=>ov.remove();
+  }
+  render();
+}
+
+/* ---------- painel do professor ---------- */
+const COLS=[['d1','B1 Ficha',3],['j1','B1 Jogo',5],['d2','B2 Ficha',3],['j2','B2 Jogo',5],['d3','B3 Ficha',3],['j3','B3 Jogo',5],['ol','Olimpíada',99]];
+let P=store.get('arena3-painel',null)||{teams:[],pts:{},oculto:false,valor:10,usados:{},timer:{dur:1800,left:1800,run:false,end:0},tab:'placar',ol:{i:0}};
+const saveP=()=>store.set('arena3-painel',P);
+const total=t=>COLS.reduce((a,[k])=>a+((P.pts[t.id]||{})[k]||0),0)*P.valor;
+let tick=null,audio=null,olS={fase:'aberta',bloq:[],resp:null,ver:false};
+function beep(){try{if(!audio)return;[0,.4,.8].forEach(t=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.25,audio.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+t+.35);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.36)})}catch(e){}}
+const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function atualizaTempo(){
+  const T=P.timer;if(T.run){T.left=Math.max(0,Math.round((T.end-Date.now())/1000));if(T.left===0){T.run=false;saveP();beep();const b=$('#tplay');if(b)b.textContent='Iniciar'}}
+  document.querySelectorAll('.tempo,#bigt div').forEach(e=>{e.textContent=mmss(T.left)});
+  const te=$('.tempo');if(te){te.classList.toggle('fim1',T.left===0);te.classList.toggle('quase',T.left>0&&T.left<=60)}
+}
+const OLIMP=[
+ ['Quantos anagramas tem a palavra BOLA?','24 (4 × 3 × 2 × 1)'],
+ ['Com os algarismos 1, 2, 3 e 4, quantos números de 2 algarismos distintos podemos formar?','12 (4 × 3)'],
+ ['De quantas maneiras podemos escolher 2 representantes, sem cargo, entre 5 estudantes?','10 (5 × 4 ÷ 2)'],
+ ['Quantas senhas de 3 dígitos (0 a 9) existem se os dígitos podem se repetir?','1 000 (10 × 10 × 10)'],
+ ['Lançando duas moedas, qual a probabilidade de saírem duas caras?','1/4'],
+ ['Uma urna tem 2 bolas azuis e 3 vermelhas. Qual a probabilidade de sortear uma azul?','2/5'],
+ ['Num dado comum, qual a probabilidade de sair um número maior que 4?','2/6 = 1/3'],
+ ['Uma gaveta tem 2 meias pretas e 2 brancas. Tirando 2 sem olhar, qual a probabilidade de as duas serem pretas?','2/4 × 1/3 = 1/6'],
+ ['Qual a mediana de 3, 9, 4, 7 e 5?','5 (ordenando: 3, 4, 5, 7, 9)'],
+ ['Qual a média de 6, 8 e 10?','8'],
+ ['Qual a amplitude de 12, 4, 9 e 20?','16 (20 − 4)'],
+ ['Média 7 em 3 provas. Quanto é preciso tirar na 4ª para a média ser 7,5?','9 (30 − 21)'],
+ ['Lado do quadrado × área: uma reta descreve essa relação?','Não. A área é o lado ao quadrado (1, 4, 9, 16...)'],
+ ['Qual a distância entre (0, 0) e (6, 8)?','10'],
+ ['Qual o ponto médio entre (2, 4) e (8, 10)?','(5, 7)'],
+ ['Qual o coeficiente angular da reta y = 3x − 2?','3'],
+ ['Onde se cruzam as retas y = x e y = −x + 6?','(3, 3)'],
+ ['Fluxograma: leia n = 5. Se n é par, mostre n ÷ 2; se não, mostre 3n + 1. O que aparece?','16']
+];
+function painel(){
+  const tabs=[['placar','Placar'],['lancar','Lançar pontos e códigos'],['olimp','Olimpíada'],['equipes','Equipes']];
+  app.innerHTML=`<header class="ptop"><h1>Painel do professor</h1>
+   <div class="relogio"><span class="tempo" id="tempo" title="Clique para tela cheia" role="button" tabindex="0">${mmss(P.timer.left)}</span>
+   <select id="tpre" aria-label="Duração">${[5,10,15,20,30,35,40,60].map(m=>`<option value="${m}" ${P.timer.dur===m*60?'selected':''}>${m} min</option>`).join('')}</select>
+   <button type="button" id="tplay">${P.timer.run?'Pausar':'Iniciar'}</button><button type="button" id="tmenos">−1</button><button type="button" id="tmais">+1</button><button type="button" id="trst">Zerar</button></div>
+   <button type="button" id="ocu" class="${P.oculto?'on':''}">${P.oculto?'Mostrar placar':'Ocultar placar'}</button><button type="button" id="ini">Início</button></header>
+   <main class="wrap"><div class="tabs">${tabs.map(([k,n])=>`<button type="button" data-t="${k}" class="${P.tab===k?'on':''}">${n}</button>`).join('')}</div><div id="conteudo"></div></main>`;
+  $('#ini').onclick=()=>{location.hash=''};
+  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{P.tab=b.dataset.t;saveP();painel()});
+  $('#ocu').onclick=()=>{P.oculto=!P.oculto;saveP();painel()};
+  $('#tpre').onchange=e=>{P.timer.dur=+e.target.value*60;P.timer.left=P.timer.dur;P.timer.run=false;saveP();painel()};
+  $('#tplay').onclick=e=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)()}catch(x){}const T=P.timer;if(T.run){T.run=false;T.left=Math.max(0,Math.round((T.end-Date.now())/1000));e.target.textContent='Iniciar'}else{if(T.left===0)T.left=T.dur;T.run=true;T.end=Date.now()+T.left*1000;e.target.textContent='Pausar'}saveP();atualizaTempo()};
+  const ajusta=s=>{const T=P.timer;if(T.run)T.end+=s*1000;T.left=Math.max(0,T.left+s);saveP();atualizaTempo()};
+  $('#tmenos').onclick=()=>ajusta(-60);$('#tmais').onclick=()=>ajusta(60);
+  $('#trst').onclick=()=>{P.timer.run=false;P.timer.left=P.timer.dur;saveP();$('#tplay').textContent='Iniciar';atualizaTempo()};
+  const big=()=>{const o=document.createElement('div');o.className='bigt';o.id='bigt';o.innerHTML=`<div>${mmss(P.timer.left)}</div>`;o.onclick=()=>o.remove();document.body.appendChild(o)};
+  $('#tempo').onclick=big;$('#tempo').onkeydown=e=>{if(e.key==='Enter')big()};
+  ({placar:vPlacar,lancar:vLancar,olimp:vOlimp,equipes:vEquipes})[P.tab]();
+  atualizaTempo();clearInterval(tick);tick=setInterval(atualizaTempo,250);
+}
+function semEquipes(){return `<div class="box"><h3>Nenhuma equipe ainda</h3><p>Cadastre os trios na aba Equipes. Cada um ganha um mascote sorteado.</p><button type="button" class="prim" id="irEq">Ir para Equipes</button></div>`}
+function vPlacar(){
+  const c=$('#conteudo');if(!P.teams.length){c.innerHTML=semEquipes();$('#irEq').onclick=()=>{P.tab='equipes';saveP();painel()};return}
+  const l=P.teams.map(t=>[t,total(t)]);if(!P.oculto)l.sort((a,b)=>b[1]-a[1]);
+  let rk=0,last=null;
+  c.innerHTML=`<div class="placar">${l.map(([t,p],k)=>{if(p!==last){rk=k+1;last=p}return `<div class="team ${P.oculto||!p?'':'r'+rk}">${P.oculto?'':`<span class="rk">${rk}º</span>`}${mascote(t.seed)}<div class="nm">${esc(t.nome)}</div><div class="pt">${P.oculto?'???':p}</div><div class="mut">${P.oculto?'placar oculto':'pontos'}</div></div>`}).join('')}</div>`;
+}
+function vLancar(){
+  const c=$('#conteudo');if(!P.teams.length){c.innerHTML=semEquipes();$('#irEq').onclick=()=>{P.tab='equipes';saveP();painel()};return}
+  c.innerHTML=`<div class="box" style="margin-top:0"><h3>Validar código de jogo</h3><div class="row"><select id="cteam" aria-label="Equipe">${P.teams.map(t=>`<option value="${t.id}">${esc(t.nome)}</option>`).join('')}</select><input id="ccod" placeholder="0000 000" inputmode="numeric" aria-label="Código" style="width:170px;font-size:20px;font-weight:900"><button type="button" class="prim" id="cval">Validar</button></div><div id="cres" style="margin-top:10px" aria-live="polite"></div></div>
+  <div class="box"><h3>Acertos por equipe</h3><p class="mut" style="margin-top:0">Ficha: exercícios corretos do trio (0 a 3). Jogo: desafios do código (0 a 5). Olimpíada: respostas certas. Cada acerto vale ${P.valor} pontos.</p><div class="scroll"><table class="lanc"><thead><tr><th>Equipe</th>${COLS.map(([,n])=>`<th>${n}</th>`).join('')}<th>Total</th></tr></thead><tbody>${P.teams.map(t=>`<tr><td class="mtiny">${mascote(t.seed)} <b>${esc(t.nome)}</b></td>${COLS.map(([k,,mx])=>`<td><span class="step"><button type="button" data-a="${t.id}|${k}|-1" aria-label="Menos">−</button><b>${(P.pts[t.id]||{})[k]||0}</b><button type="button" data-a="${t.id}|${k}|1" aria-label="Mais">+</button></span></td>`).join('')}<td><b>${P.oculto?'???':total(t)}</b></td></tr>`).join('')}</tbody></table></div></div>`;
+  c.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const [id,k,dv]=b.dataset.a.split('|');const mx=COLS.find(x=>x[0]===k)[2];P.pts[id]=P.pts[id]||{};P.pts[id][k]=Math.min(mx,Math.max(0,(P.pts[id][k]||0)+(+dv)));saveP();vLancar()});
+  $('#cval').onclick=()=>{
+    const cod=$('#ccod').value.replace(/\D/g,''),r=lerCodigo(cod),tid=$('#cteam').value,tm=P.teams.find(t=>t.id===tid);
+    if(!r){$('#cres').innerHTML='<div class="fb err">Código inválido. Confira os 7 números com a equipe.</div>';return}
+    const usado=P.usados[cod];
+    $('#cres').innerHTML=`<div class="fb ${usado?'err':'ok'}">Código válido: Bloco ${r.b}, ${r.n} de 5 desafios corretos.${usado?` Atenção: já foi lançado para ${esc((P.teams.find(t=>t.id===usado)||{nome:'outra equipe'}).nome)}.`:''}</div><button type="button" class="prim" id="clan" style="margin-top:8px">Lançar ${r.n} em B${r.b} Jogo para ${esc(tm.nome)}</button>`;
+    $('#clan').onclick=()=>{P.pts[tid]=P.pts[tid]||{};P.pts[tid]['j'+r.b]=r.n;P.usados[cod]=tid;saveP();vLancar();$('#cres').innerHTML=`<div class="fb ok">Lançado: ${esc(tm.nome)} recebeu ${r.n} acertos no Bloco ${r.b}.</div>`};
+  };
+}
+function vEquipes(){
+  const c=$('#conteudo');
+  c.innerHTML=`<div class="box" style="margin-top:0"><h3>Cadastrar equipes</h3><form class="row" id="fe"><input id="ne" placeholder="Nome da equipe" aria-label="Nome da equipe" style="flex:1;max-width:340px"><button type="submit" class="prim">Adicionar</button></form><div class="row" style="margin-top:10px"><button type="button" id="auto">Criar Trio 1 a Trio 10</button><label class="row">Pontos por acerto <input id="val" type="number" min="1" value="${P.valor}" style="width:90px"></label></div></div>
+  <div class="placar" style="margin-top:18px">${P.teams.map(t=>`<div class="team">${mascote(t.seed)}<input value="${esc(t.nome)}" data-n="${t.id}" aria-label="Nome" style="width:100%;text-align:center;font-weight:900"><div class="row" style="justify-content:center;margin-top:8px"><button type="button" data-m="${t.id}">Novo mascote</button><button type="button" data-x="${t.id}">Remover</button></div></div>`).join('')}</div>
+  <div class="box"><h3>Zerar a aula</h3><p class="mut" style="margin-top:0">Apaga os pontos e os códigos usados, mantendo as equipes.</p><button type="button" id="zera">Zerar pontos</button></div>`;
+  const novo=n=>({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome:n,seed:Math.floor(Math.random()*1e9)});
+  $('#fe').onsubmit=e=>{e.preventDefault();const n=$('#ne').value.trim();if(!n)return;P.teams.push(novo(n));saveP();vEquipes();$('#ne').focus()};
+  $('#auto').onclick=()=>{for(let i=1;i<=10;i++)P.teams.push(novo('Trio '+i));saveP();vEquipes()};
+  $('#val').onchange=e=>{P.valor=Math.max(1,+e.target.value||10);saveP()};
+  c.querySelectorAll('[data-n]').forEach(i=>i.onchange=()=>{const t=P.teams.find(x=>x.id===i.dataset.n);t.nome=i.value.trim()||t.nome;saveP()});
+  c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{P.teams.find(x=>x.id===b.dataset.m).seed=Math.floor(Math.random()*1e9);saveP();vEquipes()});
+  c.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Confirmar';return}P.teams=P.teams.filter(x=>x.id!==b.dataset.x);delete P.pts[b.dataset.x];saveP();vEquipes()});
+  $('#zera').onclick=e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Clique de novo para confirmar';return}P.pts={};P.usados={};saveP();vEquipes()};
+}
+function vOlimp(){
+  const c=$('#conteudo');if(!P.teams.length){c.innerHTML=semEquipes();$('#irEq').onclick=()=>{P.tab='equipes';saveP();painel()};return}
+  const i=P.ol.i,q=OLIMP[i];
+  if(!q){c.innerHTML=`<div class="box"><h3>Fim da olimpíada!</h3><p>Vejam o resultado na aba Placar.</p><button type="button" id="rei">Recomeçar perguntas</button></div>`;$('#rei').onclick=()=>{P.ol.i=0;saveP();vOlimp()};return}
+  const resp=olS.resp&&P.teams.find(t=>t.id===olS.resp);
+  c.innerHTML=`<div class="row" style="justify-content:space-between"><span class="tag" style="background:var(--b3)">Pergunta ${i+1} de ${OLIMP.length}</span><span class="mut">Regra: a equipe que levantar a placa primeiro responde. Errou, a pergunta volta para as outras.</span></div>
+  <p class="olq">${esc(q[0])}</p>
+  ${resp?`<div class="box" style="background:#fff1c2;color:#5a4300"><div class="row"><span class="mtiny">${mascote(resp.seed)}</span><b style="font-size:24px">${esc(resp.nome)} responde!</b><button type="button" class="prim" id="acer" style="background:var(--ok);color:#fff">Acertou (+${P.valor})</button><button type="button" id="err" style="background:var(--bad);color:#fff">Errou</button></div></div>`:`<p style="font-weight:900;margin:4px 0 8px">Quem levantou a placa primeiro?</p><div class="olteams">${P.teams.map(t=>`<button type="button" data-q="${t.id}" ${olS.bloq.includes(t.id)?'disabled':''}>${mascote(t.seed)}${esc(t.nome)}</button>`).join('')}</div>`}
+  ${olS.ver?`<div class="resp-box">Resposta: ${esc(q[1])}</div>`:''}
+  <div class="row" style="justify-content:flex-end;margin-top:18px"><button type="button" id="ver">${olS.ver?'Esconder resposta':'Mostrar resposta'}</button><button type="button" id="ant" ${i===0?'disabled':''}>Anterior</button><button type="button" class="prim" id="prox">Próxima pergunta</button></div>`;
+  c.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{olS.resp=b.dataset.q;vOlimp()});
+  const ac=$('#acer');if(ac){ac.onclick=()=>{P.pts[olS.resp]=P.pts[olS.resp]||{};P.pts[olS.resp].ol=(P.pts[olS.resp].ol||0)+1;saveP();olS.ver=true;olS.resp=null;olS.bloq=P.teams.map(t=>t.id);vOlimp()};$('#err').onclick=()=>{olS.bloq.push(olS.resp);olS.resp=null;vOlimp()}}
+  $('#ver').onclick=()=>{olS.ver=!olS.ver;vOlimp()};
+  const muda=d=>{P.ol.i=Math.max(0,i+d);olS={fase:'aberta',bloq:[],resp:null,ver:false};saveP();vOlimp()};
+  $('#prox').onclick=()=>muda(1);$('#ant').onclick=()=>muda(-1);
+}
+
+/* ---------- início e rotas ---------- */
+function inicio(){
+  app.innerHTML=`<main class="wrap land"><h1>Arena de Problemas · 3º ano</h1><p class="mut" style="max-width:64ch">Cada equipe joga em um computador. Resolvam os desafios no papel, interajam com o cenário e, no final, levem o código da equipe para o professor.</p>
+  <div class="cards">${[1,2,3].map(b=>{const J=JOGOS[b];return `<div class="gcard g${b}"><span style="font-weight:900;opacity:.9">Bloco ${b}</span><h2>${esc(J.titulo)}</h2><p style="margin:0">${['Contagem e probabilidade','Estatística e reta nos dados','Geometria analítica e fluxograma'][b-1]}</p><button type="button" data-g="jogo${b}">Começar</button></div>`}).join('')}</div>
+  <p class="mut" style="margin-top:30px"><button type="button" data-g="painel">Painel do professor</button></p></main>`;
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.g});
+}
+function route(){
+  clearInterval(tick);document.querySelectorAll('.fim,.bigt').forEach(e=>e.remove());
+  const h=location.hash.slice(1);
+  if(/^jogo[123]$/.test(h))jogo(+h[4]);else if(h==='painel')painel();else inicio();
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>
