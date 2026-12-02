@@ -347,7 +347,7 @@ function jogo(b){
 }
 
 /* ---------- painel do professor ---------- */
-const COLS=[['d1','B1 Ficha',3],['j1','B1 Jogo',5],['d2','B2 Ficha',3],['j2','B2 Jogo',5],['d3','B3 Ficha',3],['j3','B3 Jogo',5],['ol','Olimpíada',99]];
+const COLS=[['d1','B1 Ficha',9],['j1','B1 Jogo',5],['d2','B2 Ficha',9],['j2','B2 Jogo',5],['d3','B3 Ficha',9],['j3','B3 Jogo',5],['ol','Olimpíada',99]];
 let P=store.get('arena3-painel',null)||{teams:[],pts:{},oculto:false,valor:10,usados:{},timer:{dur:1800,left:1800,run:false,end:0},tab:'placar',ol:{i:0}};
 const saveP=()=>store.set('arena3-painel',P);
 const NOMEK={d1:'B1 Ficha',j1:'B1 Jogo',d2:'B2 Ficha',j2:'B2 Jogo',d3:'B3 Ficha',j3:'B3 Jogo',ol:'Olimpíada'};
@@ -425,8 +425,8 @@ function vLancar(){
   if(lb==='ol'){
     corpo=`<p class="mut" style="margin:0 0 12px">A aba Olimpíada já lança os acertos sozinha. Use aqui só para corrigir.</p>${P.teams.map(t=>`<div class="lrow"><div class="lteam mtiny">${mascote(t.seed)}<b>${esc(t.nome)}</b></div><div class="lgrp"><span class="llab">Respostas certas</span><span class="step"><button type="button" data-a="${t.id}|-1">−</button><b style="font-size:22px">${g(t.id).ol||0}</b><button type="button" data-a="${t.id}|1">+</button></span></div><div class="lpts">${(g(t.id).ol||0)*P.valor}<span>pontos</span></div></div>`).join('')}`;
   }else{
-    corpo=`<p class="mut" style="margin:0 0 12px"><b>1.</b> Marque quantos exercícios do trio estão corretos na ficha-resposta. <b>2.</b> Digite o código que a equipe ditar e clique em Validar: os acertos do jogo são marcados sozinhos. Se precisar, ajuste clicando nos números.</p>${P.teams.map(t=>`<div class="lrow"><div class="lteam mtiny">${mascote(t.seed)}<b>${esc(t.nome)}</b></div>
-    <div class="lgrp"><span class="llab">Ficha do trio (exercícios certos)</span><div class="row" style="gap:6px">${pills(t.id,'d'+lb,3)}</div></div>
+    corpo=`<p class="mut" style="margin:0 0 12px"><b>1.</b> Marque quantos dos 9 exercícios do trio estão corretos na ficha-resposta. <b>2.</b> Digite o código que a equipe ditar e clique em Validar: os acertos do jogo são marcados sozinhos. Se precisar, ajuste clicando nos números.</p>${P.teams.map(t=>`<div class="lrow"><div class="lteam mtiny">${mascote(t.seed)}<b>${esc(t.nome)}</b></div>
+    <div class="lgrp"><span class="llab">Ficha do trio (exercícios certos, de 9)</span><div class="row" style="gap:5px;max-width:480px">${pills(t.id,'d'+lb,9)}</div></div>
     <div class="lgrp"><span class="llab">Jogo (desafios certos)</span><form class="row" data-f="${t.id}" style="gap:6px"><input placeholder="código" inputmode="numeric" aria-label="Código de ${esc(t.nome)}" style="width:130px;font-weight:900"><button type="submit" class="prim">Validar</button></form><div class="row" style="gap:6px;margin-top:6px">${pills(t.id,'j'+lb,5)}</div>${msgs[t.id]||''}</div>
     <div class="lpts">${((g(t.id)['d'+lb]||0)+(g(t.id)['j'+lb]||0))*P.valor}<span>pontos no bloco</span></div></div>`).join('')}`;
   }
