@@ -84,6 +84,23 @@ input,select{background:var(--bg);border:2px solid var(--line);border-radius:12p
 .team.r1{background:#ffe7a3}.team.r2{background:#e6e9ef}.team.r3{background:#f6d2b6}
 :root[data-theme=dark] .team.r1,:root[data-theme=dark] .team.r2,:root[data-theme=dark] .team.r3{color:#1d1914}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .team.r1,:root:not([data-theme=light]) .team.r2,:root:not([data-theme=light]) .team.r3{color:#1d1914}}
+.podio{display:flex;justify-content:center;align-items:flex-end;gap:clamp(8px,2vw,22px);margin:4px 0 28px}
+.pcol{display:flex;flex-direction:column;align-items:center;width:min(31%,250px)}
+.pcol>svg{width:110px;height:110px}.p1>svg:not(.coroa){width:150px;height:150px}
+.coroa{width:70px;height:42px;margin-bottom:-6px}
+.pname{font-weight:900;font-size:20px;text-align:center;margin:4px 0 8px}
+.pbase{width:100%;border-radius:18px 18px 0 0;display:flex;flex-direction:column;align-items:center;padding-top:12px;color:#1d1914}
+.p1 .pbase{height:220px;background:#f2c230}.p2 .pbase{height:165px;background:#cfd6e0}.p3 .pbase{height:125px;background:#e8a77c}
+.pnum{font-family:"Lilita One";font-size:56px;line-height:1}.ppts{font-family:"Lilita One";font-size:32px;line-height:1.1}
+.resto{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.ritem{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:14px;padding:6px 14px}
+.ritem svg{width:50px;height:50px}.rnum{font-family:"Lilita One";font-weight:400;font-size:24px;width:42px}.rpts{font-family:"Lilita One";font-weight:400;font-size:26px}
+.lrow{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;background:var(--soft);border-radius:18px;padding:12px 16px;margin-bottom:10px}
+.lteam{display:flex;align-items:center;gap:8px;width:190px;font-size:18px}
+.lgrp{display:flex;flex-direction:column;gap:4px}.llab{font-size:13px;font-weight:900;color:var(--mut)}
+.pill{min-width:42px;min-height:40px;padding:4px 10px;background:var(--bg);border:2px solid var(--line)}.pill.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lpts{margin-left:auto;text-align:right;font-family:"Lilita One";font-size:34px;line-height:1}.lpts span{display:block;font-family:Nunito;font-size:13px;font-weight:800;color:var(--mut)}
+.tabs button.on{background:var(--ink);color:var(--bg)}
 table.lanc{border-collapse:collapse;width:100%}
 .lanc th,.lanc td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
 .lanc th{font-size:14px}.lanc td:first-child,.lanc th:first-child{text-align:left}
@@ -384,24 +401,39 @@ function painel(){
   atualizaTempo();clearInterval(tick);tick=setInterval(atualizaTempo,250);
 }
 function semEquipes(){return `<div class="box"><h3>Nenhuma equipe ainda</h3><p>Cadastre os trios na aba Equipes. Cada um ganha um mascote sorteado.</p><button type="button" class="prim" id="irEq">Ir para Equipes</button></div>`}
+function rankear(){const l=P.teams.map(t=>[t,total(t)]).sort((a,b)=>b[1]-a[1]);let rk=0,last=null;return l.map(([t,p],k)=>{if(p!==last){rk=k+1;last=p}return {t,p,rk}})}
 function vPlacar(){
   const c=$('#conteudo');if(!P.teams.length){c.innerHTML=semEquipes();$('#irEq').onclick=()=>{P.tab='equipes';saveP();painel()};return}
-  const l=P.teams.map(t=>[t,total(t)]);if(!P.oculto)l.sort((a,b)=>b[1]-a[1]);
-  let rk=0,last=null;
-  c.innerHTML=`<div class="placar">${l.map(([t,p],k)=>{if(p!==last){rk=k+1;last=p}return `<div class="team ${P.oculto||!p?'':'r'+rk}">${P.oculto?'':`<span class="rk">${rk}º</span>`}${mascote(t.seed)}<div class="nm">${esc(t.nome)}</div><div class="pt">${P.oculto?'???':p}</div><div class="mut">${P.oculto?'placar oculto':'pontos'}</div></div>`}).join('')}</div>`;
+  if(P.oculto){const l=[...P.teams].sort((a,b)=>a.nome.localeCompare(b.nome));c.innerHTML=`<h2 style="font-size:40px;text-align:center;margin:6px 0 20px">Placar oculto… quem será que lidera?</h2><div class="placar">${l.map(t=>`<div class="team">${mascote(t.seed)}<div class="nm">${esc(t.nome)}</div><div class="pt">???</div></div>`).join('')}</div>`;return}
+  const r=rankear(),top=r.slice(0,3),resto=r.slice(3);
+  const col=(x,pos)=>x?`<div class="pcol p${pos}">${pos===1?'<svg class="coroa" viewBox="0 0 60 36" aria-hidden="true"><path d="M4 32 L8 8 L20 20 L30 4 L40 20 L52 8 L56 32 Z" fill="#f2b705" stroke="#8a6400" stroke-width="2.5" stroke-linejoin="round"></path><circle cx="30" cy="4" r="3.5" fill="#e0373b"></circle></svg>':''}${mascote(x.t.seed)}<div class="pname">${esc(x.t.nome)}</div><div class="pbase"><div class="pnum">${x.rk}º</div><div class="ppts">${x.p}</div><div style="font-weight:800">pontos</div></div></div>`:`<div class="pcol p${pos}" aria-hidden="true"></div>`;
+  c.innerHTML=`<div class="podio">${col(top[1],2)}${col(top[0],1)}${col(top[2],3)}</div>${resto.length?`<div class="resto">${resto.map(x=>`<div class="ritem"><b class="rnum">${x.rk}º</b>${mascote(x.t.seed)}<span style="flex:1;font-weight:900">${esc(x.t.nome)}</span><b class="rpts">${x.p}</b></div>`).join('')}</div>`:''}`;
 }
+let msgs={};
 function vLancar(){
   const c=$('#conteudo');if(!P.teams.length){c.innerHTML=semEquipes();$('#irEq').onclick=()=>{P.tab='equipes';saveP();painel()};return}
-  c.innerHTML=`<div class="box" style="margin-top:0"><h3>Validar código de jogo</h3><div class="row"><select id="cteam" aria-label="Equipe">${P.teams.map(t=>`<option value="${t.id}">${esc(t.nome)}</option>`).join('')}</select><input id="ccod" placeholder="0000 000" inputmode="numeric" aria-label="Código" style="width:170px;font-size:20px;font-weight:900"><button type="button" class="prim" id="cval">Validar</button></div><div id="cres" style="margin-top:10px" aria-live="polite"></div></div>
-  <div class="box"><h3>Acertos por equipe</h3><p class="mut" style="margin-top:0">Ficha: exercícios corretos do trio (0 a 3). Jogo: desafios do código (0 a 5). Olimpíada: respostas certas. Cada acerto vale ${P.valor} pontos.</p><div class="scroll"><table class="lanc"><thead><tr><th>Equipe</th>${COLS.map(([,n])=>`<th>${n}</th>`).join('')}<th>Total</th></tr></thead><tbody>${P.teams.map(t=>`<tr><td class="mtiny">${mascote(t.seed)} <b>${esc(t.nome)}</b></td>${COLS.map(([k,,mx])=>`<td><span class="step"><button type="button" data-a="${t.id}|${k}|-1" aria-label="Menos">−</button><b>${(P.pts[t.id]||{})[k]||0}</b><button type="button" data-a="${t.id}|${k}|1" aria-label="Mais">+</button></span></td>`).join('')}<td><b>${P.oculto?'???':total(t)}</b></td></tr>`).join('')}</tbody></table></div></div>`;
-  c.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const [id,k,dv]=b.dataset.a.split('|');const mx=COLS.find(x=>x[0]===k)[2];P.pts[id]=P.pts[id]||{};P.pts[id][k]=Math.min(mx,Math.max(0,(P.pts[id][k]||0)+(+dv)));saveP();vLancar()});
-  $('#cval').onclick=()=>{
-    const cod=$('#ccod').value.replace(/\D/g,''),r=lerCodigo(cod),tid=$('#cteam').value,tm=P.teams.find(t=>t.id===tid);
-    if(!r){$('#cres').innerHTML='<div class="fb err">Código inválido. Confira os 7 números com a equipe.</div>';return}
-    const usado=P.usados[cod];
-    $('#cres').innerHTML=`<div class="fb ${usado?'err':'ok'}">Código válido: Bloco ${r.b}, ${r.n} de 5 desafios corretos.${usado?` Atenção: já foi lançado para ${esc((P.teams.find(t=>t.id===usado)||{nome:'outra equipe'}).nome)}.`:''}</div><button type="button" class="prim" id="clan" style="margin-top:8px">Lançar ${r.n} em B${r.b} Jogo para ${esc(tm.nome)}</button>`;
-    $('#clan').onclick=()=>{P.pts[tid]=P.pts[tid]||{};P.pts[tid]['j'+r.b]=r.n;P.usados[cod]=tid;saveP();vLancar();$('#cres').innerHTML=`<div class="fb ok">Lançado: ${esc(tm.nome)} recebeu ${r.n} acertos no Bloco ${r.b}.</div>`};
-  };
+  const lb=P.lb||1;const g=id=>P.pts[id]||(P.pts[id]={});
+  const pills=(id,k,mx)=>{const v=g(id)[k]||0;return Array.from({length:mx+1},(_,n)=>`<button type="button" class="pill ${n===v?'on':''}" data-p="${id}|${k}|${n}" aria-pressed="${n===v}">${n}</button>`).join('')};
+  const seg=[[1,'Bloco 1'],[2,'Bloco 2'],[3,'Bloco 3'],['ol','Olimpíada']].map(([k,n])=>`<button type="button" data-lb="${k}" class="${lb===k?'on':''}">${n}</button>`).join('');
+  let corpo='';
+  if(lb==='ol'){
+    corpo=`<p class="mut" style="margin:0 0 12px">A aba Olimpíada já lança os acertos sozinha. Use aqui só para corrigir.</p>${P.teams.map(t=>`<div class="lrow"><div class="lteam mtiny">${mascote(t.seed)}<b>${esc(t.nome)}</b></div><div class="lgrp"><span class="llab">Respostas certas</span><span class="step"><button type="button" data-a="${t.id}|-1">−</button><b style="font-size:22px">${g(t.id).ol||0}</b><button type="button" data-a="${t.id}|1">+</button></span></div><div class="lpts">${(g(t.id).ol||0)*P.valor}<span>pontos</span></div></div>`).join('')}`;
+  }else{
+    corpo=`<p class="mut" style="margin:0 0 12px"><b>1.</b> Marque quantos exercícios do trio estão corretos na ficha-resposta. <b>2.</b> Digite o código que a equipe ditar e clique em Validar: os acertos do jogo são marcados sozinhos. Se precisar, ajuste clicando nos números.</p>${P.teams.map(t=>`<div class="lrow"><div class="lteam mtiny">${mascote(t.seed)}<b>${esc(t.nome)}</b></div>
+    <div class="lgrp"><span class="llab">Ficha do trio (exercícios certos)</span><div class="row" style="gap:6px">${pills(t.id,'d'+lb,3)}</div></div>
+    <div class="lgrp"><span class="llab">Jogo (desafios certos)</span><form class="row" data-f="${t.id}" style="gap:6px"><input placeholder="código" inputmode="numeric" aria-label="Código de ${esc(t.nome)}" style="width:130px;font-weight:900"><button type="submit" class="prim">Validar</button></form><div class="row" style="gap:6px;margin-top:6px">${pills(t.id,'j'+lb,5)}</div>${msgs[t.id]||''}</div>
+    <div class="lpts">${((g(t.id)['d'+lb]||0)+(g(t.id)['j'+lb]||0))*P.valor}<span>pontos no bloco</span></div></div>`).join('')}`;
+  }
+  c.innerHTML=`<div class="tabs" style="margin-bottom:10px">${seg}</div>${corpo}`;
+  c.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{const k=b.dataset.lb;P.lb=k==='ol'?'ol':+k;msgs={};saveP();vLancar()});
+  c.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const [id,k,n]=b.dataset.p.split('|');g(id)[k]=+n;saveP();vLancar()});
+  c.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const [id,dv]=b.dataset.a.split('|');g(id).ol=Math.max(0,(g(id).ol||0)+(+dv));saveP();vLancar()});
+  c.querySelectorAll('[data-f]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const id=f.dataset.f,cod=f.querySelector('input').value.replace(/\D/g,''),r=lerCodigo(cod);
+    if(!r)msgs[id]='<div class="fb err" style="margin-top:6px">Código inválido. Confira os 7 números.</div>';
+    else if(r.b!==lb)msgs[id]=`<div class="fb err" style="margin-top:6px">Esse código é do Bloco ${r.b}, não do Bloco ${lb}.</div>`;
+    else if(P.usados[cod]&&P.usados[cod]!==id)msgs[id]=`<div class="fb err" style="margin-top:6px">Código já usado por ${esc((P.teams.find(t=>t.id===P.usados[cod])||{nome:'outra equipe'}).nome)}.</div>`;
+    else{g(id)['j'+lb]=r.n;P.usados[cod]=id;saveP();msgs[id]=`<div class="fb ok" style="margin-top:6px">Código válido: ${r.n} de 5 desafios.</div>`}
+    vLancar()});
 }
 function vEquipes(){
   const c=$('#conteudo');
