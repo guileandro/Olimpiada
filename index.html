@@ -441,10 +441,18 @@ function inicio(){
   <p class="mut" style="margin-top:30px"><button type="button" data-g="painel">Painel do professor</button></p></main>`;
   app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.g});
 }
+const hs=s=>{let x=5381;for(const c of s.trim().toLowerCase())x=((x*33)^c.charCodeAt(0))>>>0;return x};
+function liberado(){try{return sessionStorage.getItem('arena3-prof')==='1'}catch(e){return window.__prof===1}}
+function senha(){
+  app.innerHTML=`<main class="wrap" style="max-width:460px;margin-top:8vh"><div class="box"><h2 style="font-size:32px;margin-bottom:10px">Painel do professor</h2><form id="fs" class="row"><label for="ps" style="width:100%;font-weight:800">Senha</label><input id="ps" type="password" autocomplete="off" style="flex:1"><button type="submit" class="prim">Entrar</button></form><div id="pe" aria-live="polite" style="margin-top:10px"></div><p><button type="button" id="pv">Voltar</button></p></div></main>`;
+  $('#pv').onclick=()=>{location.hash=''};
+  $('#fs').onsubmit=e=>{e.preventDefault();if(hs($('#ps').value)===193415488){try{sessionStorage.setItem('arena3-prof','1')}catch(x){window.__prof=1}painel()}else{$('#pe').innerHTML='<div class="fb err">Senha incorreta.</div>';$('#ps').value='';$('#ps').focus()}};
+  setTimeout(()=>$('#ps')&&$('#ps').focus(),30);
+}
 function route(){
   clearInterval(tick);document.querySelectorAll('.fim,.bigt').forEach(e=>e.remove());
   const h=location.hash.slice(1);
-  if(/^jogo[123]$/.test(h))jogo(+h[4]);else if(h==='painel')painel();else inicio();
+  if(/^jogo[123]$/.test(h))jogo(+h[4]);else if(h==='painel'){if(liberado())painel();else senha()}else inicio();
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
