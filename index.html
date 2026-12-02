@@ -350,6 +350,12 @@ function jogo(b){
 const COLS=[['d1','B1 Ficha',3],['j1','B1 Jogo',5],['d2','B2 Ficha',3],['j2','B2 Jogo',5],['d3','B3 Ficha',3],['j3','B3 Jogo',5],['ol','Olimpíada',99]];
 let P=store.get('arena3-painel',null)||{teams:[],pts:{},oculto:false,valor:10,usados:{},timer:{dur:1800,left:1800,run:false,end:0},tab:'placar',ol:{i:0}};
 const saveP=()=>store.set('arena3-painel',P);
+const NOMEK={d1:'B1 Ficha',j1:'B1 Jogo',d2:'B2 Ficha',j2:'B2 Jogo',d3:'B3 Ficha',j3:'B3 Jogo',ol:'Olimpíada'};
+const nomeT=id=>(P.teams.find(t=>t.id===id)||{nome:'equipe removida'}).nome;
+function setPt(id,k,v,cod){P.pts[id]=P.pts[id]||{};const old=P.pts[id][k]||0;if(old===v&&!cod)return;P.pts[id][k]=v;if(cod)P.usados[cod]=id;P.hist=P.hist||[];P.hist.unshift({id,k,old,v,cod:cod||null,h:new Date().toTimeString().slice(0,5)});P.hist=P.hist.slice(0,80);saveP()}
+function desfazer(i){const e=(P.hist||[])[i];if(!e)return;P.pts[e.id]=P.pts[e.id]||{};P.pts[e.id][e.k]=e.old;if(e.cod&&P.usados[e.cod]===e.id)delete P.usados[e.cod];P.hist.splice(i,1);saveP()}
+function histHTML(){const H=P.hist||[];return `<div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Correções</h3><button type="button" class="prim" data-u="0" ${H.length?'':'disabled'}>Desfazer o último lançamento</button></div><p class="mut" style="margin:6px 0 10px">Lançou na equipe errada ou clicou sem querer? Desfaça a linha. Se for um código, ele fica liberado para ser digitado de novo na equipe certa.</p>${H.length?`<div class="scroll"><table class="lanc"><thead><tr><th>Hora</th><th>Equipe</th><th>Onde</th><th>Mudança</th><th></th></tr></thead><tbody>${H.slice(0,15).map((e,i)=>`<tr><td>${e.h}</td><td style="text-align:left"><b>${esc(nomeT(e.id))}</b></td><td>${NOMEK[e.k]||e.k}${e.cod?' (código)':''}</td><td>${e.old} → ${e.v}</td><td><button type="button" data-u="${i}">Desfazer</button></td></tr>`).join('')}</tbody></table></div>`:'<p style="margin:0">Nenhum lançamento ainda.</p>'}</div>`}
+function ligaHist(c,re){c.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{desfazer(+b.dataset.u);re()})}
 const total=t=>COLS.reduce((a,[k])=>a+((P.pts[t.id]||{})[k]||0),0)*P.valor;
 let tick=null,audio=null,olS={fase:'aberta',bloq:[],resp:null,ver:false};
 function beep(){try{if(!audio)return;[0,.4,.8].forEach(t=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.25,audio.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+t+.35);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.36)})}catch(e){}}
@@ -424,15 +430,15 @@ function vLancar(){
     <div class="lgrp"><span class="llab">Jogo (desafios certos)</span><form class="row" data-f="${t.id}" style="gap:6px"><input placeholder="código" inputmode="numeric" aria-label="Código de ${esc(t.nome)}" style="width:130px;font-weight:900"><button type="submit" class="prim">Validar</button></form><div class="row" style="gap:6px;margin-top:6px">${pills(t.id,'j'+lb,5)}</div>${msgs[t.id]||''}</div>
     <div class="lpts">${((g(t.id)['d'+lb]||0)+(g(t.id)['j'+lb]||0))*P.valor}<span>pontos no bloco</span></div></div>`).join('')}`;
   }
-  c.innerHTML=`<div class="tabs" style="margin-bottom:10px">${seg}</div>${corpo}`;
+  c.innerHTML=`<div class="tabs" style="margin-bottom:10px">${seg}</div>${corpo}${histHTML()}`;ligaHist(c,vLancar);
   c.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{const k=b.dataset.lb;P.lb=k==='ol'?'ol':+k;msgs={};saveP();vLancar()});
-  c.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const [id,k,n]=b.dataset.p.split('|');g(id)[k]=+n;saveP();vLancar()});
-  c.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const [id,dv]=b.dataset.a.split('|');g(id).ol=Math.max(0,(g(id).ol||0)+(+dv));saveP();vLancar()});
+  c.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const [id,k,n]=b.dataset.p.split('|');setPt(id,k,+n);vLancar()});
+  c.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const [id,dv]=b.dataset.a.split('|');setPt(id,'ol',Math.max(0,(g(id).ol||0)+(+dv)));vLancar()});
   c.querySelectorAll('[data-f]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const id=f.dataset.f,cod=f.querySelector('input').value.replace(/\D/g,''),r=lerCodigo(cod);
     if(!r)msgs[id]='<div class="fb err" style="margin-top:6px">Código inválido. Confira os 7 números.</div>';
     else if(r.b!==lb)msgs[id]=`<div class="fb err" style="margin-top:6px">Esse código é do Bloco ${r.b}, não do Bloco ${lb}.</div>`;
     else if(P.usados[cod]&&P.usados[cod]!==id)msgs[id]=`<div class="fb err" style="margin-top:6px">Código já usado por ${esc((P.teams.find(t=>t.id===P.usados[cod])||{nome:'outra equipe'}).nome)}.</div>`;
-    else{g(id)['j'+lb]=r.n;P.usados[cod]=id;saveP();msgs[id]=`<div class="fb ok" style="margin-top:6px">Código válido: ${r.n} de 5 desafios.</div>`}
+    else{setPt(id,'j'+lb,r.n,cod);msgs[id]=`<div class="fb ok" style="margin-top:6px">Código válido: ${r.n} de 5 desafios.</div>`}
     vLancar()});
 }
 function vEquipes(){
@@ -447,7 +453,7 @@ function vEquipes(){
   c.querySelectorAll('[data-n]').forEach(i=>i.onchange=()=>{const t=P.teams.find(x=>x.id===i.dataset.n);t.nome=i.value.trim()||t.nome;saveP()});
   c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{P.teams.find(x=>x.id===b.dataset.m).seed=Math.floor(Math.random()*1e9);saveP();vEquipes()});
   c.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Confirmar';return}P.teams=P.teams.filter(x=>x.id!==b.dataset.x);delete P.pts[b.dataset.x];saveP();vEquipes()});
-  $('#zera').onclick=e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Clique de novo para confirmar';return}P.pts={};P.usados={};saveP();vEquipes()};
+  $('#zera').onclick=e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Clique de novo para confirmar';return}P.pts={};P.usados={};P.hist=[];saveP();vEquipes()};
 }
 function vOlimp(){
   const c=$('#conteudo');if(!P.teams.length){c.innerHTML=semEquipes();$('#irEq').onclick=()=>{P.tab='equipes';saveP();painel()};return}
@@ -458,10 +464,10 @@ function vOlimp(){
   <p class="olq">${esc(q[0])}</p>
   ${resp?`<div class="box" style="background:#fff1c2;color:#5a4300"><div class="row"><span class="mtiny">${mascote(resp.seed)}</span><b style="font-size:24px">${esc(resp.nome)} responde!</b><button type="button" class="prim" id="acer" style="background:var(--ok);color:#fff">Acertou (+${P.valor})</button><button type="button" id="err" style="background:var(--bad);color:#fff">Errou</button></div></div>`:`<p style="font-weight:900;margin:4px 0 8px">Quem levantou a placa primeiro?</p><div class="olteams">${P.teams.map(t=>`<button type="button" data-q="${t.id}" ${olS.bloq.includes(t.id)?'disabled':''}>${mascote(t.seed)}${esc(t.nome)}</button>`).join('')}</div>`}
   ${olS.ver?`<div class="resp-box">Resposta: ${esc(q[1])}</div>`:''}
-  <div class="row" style="justify-content:flex-end;margin-top:18px"><button type="button" id="ver">${olS.ver?'Esconder resposta':'Mostrar resposta'}</button><button type="button" id="ant" ${i===0?'disabled':''}>Anterior</button><button type="button" class="prim" id="prox">Próxima pergunta</button></div>`;
+  <div class="row" style="justify-content:flex-end;margin-top:18px">${(P.hist||[])[0]&&P.hist[0].k==='ol'?`<button type="button" id="udol">Desfazer ponto: ${esc(nomeT(P.hist[0].id))}</button>`:''}<button type="button" id="ver">${olS.ver?'Esconder resposta':'Mostrar resposta'}</button><button type="button" id="ant" ${i===0?'disabled':''}>Anterior</button><button type="button" class="prim" id="prox">Próxima pergunta</button></div>`;
   c.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{olS.resp=b.dataset.q;vOlimp()});
-  const ac=$('#acer');if(ac){ac.onclick=()=>{P.pts[olS.resp]=P.pts[olS.resp]||{};P.pts[olS.resp].ol=(P.pts[olS.resp].ol||0)+1;saveP();olS.ver=true;olS.resp=null;olS.bloq=P.teams.map(t=>t.id);vOlimp()};$('#err').onclick=()=>{olS.bloq.push(olS.resp);olS.resp=null;vOlimp()}}
-  $('#ver').onclick=()=>{olS.ver=!olS.ver;vOlimp()};
+  const ac=$('#acer');if(ac){ac.onclick=()=>{setPt(olS.resp,'ol',((P.pts[olS.resp]||{}).ol||0)+1);olS.ver=true;olS.resp=null;olS.bloq=P.teams.map(t=>t.id);vOlimp()};$('#err').onclick=()=>{olS.bloq.push(olS.resp);olS.resp=null;vOlimp()}}
+  $('#ver').onclick=()=>{olS.ver=!olS.ver;vOlimp()};const ud=$('#udol');if(ud)ud.onclick=()=>{desfazer(0);olS.bloq=[];vOlimp()};
   const muda=d=>{P.ol.i=Math.max(0,i+d);olS={fase:'aberta',bloq:[],resp:null,ver:false};saveP();vOlimp()};
   $('#prox').onclick=()=>muda(1);$('#ant').onclick=()=>muda(-1);
 }
