@@ -302,9 +302,9 @@ function jogo(b){
     }
     app.innerHTML=`<header class="gtop" style="background:${J.cor}"><h1>Bloco ${b} · ${esc(J.titulo)}</h1><div class="luzes" aria-label="Progresso">${luzes}</div><button type="button" id="sair" style="background:#fff;color:#1d1914">Início</button></header>
     <main class="wrap"><div class="gbody"><aside class="dossie"><h2>Dossiê</h2><p class="mut" style="margin:0">${esc(J.intro)}</p>${painel}</aside><section class="cena" id="cena">${cena}${J.cena==='mapa'?'<div class="coord" id="coord">( , )</div>':''}</section></div>
-    <details style="margin-top:24px;text-align:right" class="mut"><summary style="cursor:pointer;font-size:14px">Professor</summary><form id="rst" class="row" style="justify-content:flex-end;margin-top:8px"><input id="rsp" type="password" autocomplete="off" placeholder="senha do professor" aria-label="Senha do professor" style="width:200px"><button type="submit">Reiniciar jogo</button></form><div id="rse" aria-live="polite"></div></details></main>`;
+    </main>`;
     $('#sair').onclick=()=>{location.hash=''};
-    $('#rst').onsubmit=e=>{e.preventDefault();if(hs($('#rsp').value)!==193415488){$('#rse').innerHTML='<div class="fb err" style="margin-top:8px">Senha incorreta.</div>';$('#rsp').value='';return}localStorage.removeItem(K);try{localStorage.removeItem('arena3-lib-'+b)}catch(x){}if(TRAVA[b]){location.hash='';return}S={i:0,fase:'resolver',tent:0,res:[],abertos:{},marcas:[],codigo:null,dicas:0};render()};
+    
     if(!d){fim();return}
     $('#bd').onclick=()=>{$('#dc').innerHTML=`<div class="dica"><b>Dica:</b> ${esc(d.dica)}</div>`;$('#bd').remove();S.dicas++;save()};
     const tf=$('#tf');
@@ -479,8 +479,21 @@ function vOlimp(){
 function inicio(){
   app.innerHTML=`<main class="wrap land"><h1>Arena de Problemas · 3º ano</h1><p class="mut" style="max-width:64ch">Cada equipe joga em um computador. Resolvam os desafios no papel, interajam com o cenário e, no final, levem o código da equipe para o professor.</p>
   <div class="cards">${[1,2,3].map(b=>{const J=JOGOS[b];return `<div class="gcard g${b}"><span style="font-weight:900;opacity:.9">Bloco ${b}</span><h2>${esc(J.titulo)}</h2><p style="margin:0">${['Contagem e probabilidade','Estatística e reta nos dados','Geometria analítica e fluxograma'][b-1]}</p><button type="button" data-g="jogo${b}">${TRAVA[b]&&!jogoLiberado(b)?'Precisa de senha':'Começar'}</button></div>`}).join('')}</div>
-  <p class="mut" style="margin-top:30px"><button type="button" data-g="painel">Painel do professor</button></p></main>`;
+  <div class="row" style="margin-top:30px;align-items:flex-start;gap:16px"><button type="button" data-g="painel">Painel do professor</button>
+  <details class="box" style="margin-top:0;flex:1;min-width:280px;max-width:560px"><summary style="cursor:pointer;font-weight:900">Professor: zerar jogos neste computador</summary>
+  <form id="zf" style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
+  <div class="row">${[1,2,3].map(b=>`<label class="row" style="gap:6px;font-weight:800"><input type="checkbox" name="zb" value="${b}" style="min-height:24px;width:22px;height:22px"> Bloco ${b}</label>`).join('')}<button type="button" id="zall">Marcar os 3</button></div>
+  <div class="row"><input id="zp" type="password" autocomplete="off" placeholder="senha do professor" aria-label="Senha do professor" style="flex:1"><button type="submit" class="prim">Zerar</button></div>
+  <div id="ze" aria-live="polite"></div>
+  <p class="mut" style="margin:0;font-size:14px">Apaga o progresso e o código do jogo escolhido. Os Blocos 2 e 3 voltam a pedir a senha do bloco.</p>
+  </form></details></div></main>`;
   app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.g});
+  $('#zall').onclick=()=>app.querySelectorAll('[name=zb]').forEach(c=>c.checked=true);
+  $('#zf').onsubmit=e=>{e.preventDefault();const sel=[...app.querySelectorAll('[name=zb]:checked')].map(c=>+c.value);
+    if(!sel.length){$('#ze').innerHTML='<div class="fb err">Marque pelo menos um bloco.</div>';return}
+    if(hs($('#zp').value)!==193415488){$('#ze').innerHTML='<div class="fb err">Senha incorreta.</div>';$('#zp').value='';return}
+    sel.forEach(b=>{try{localStorage.removeItem('arena3-jogo'+b);localStorage.removeItem('arena3-lib-'+b)}catch(x){}});
+    inicio();const d=app.querySelector('details');d.open=true;$('#ze').innerHTML=`<div class="fb ok">Zerado: ${sel.map(b=>'Bloco '+b).join(', ')}.</div>`};
 }
 const hs=s=>{let x=5381;for(const c of s.trim().toLowerCase())x=((x*33)^c.charCodeAt(0))>>>0;return x};
 function liberado(){try{return sessionStorage.getItem('arena3-prof')==='1'}catch(e){return window.__prof===1}}
