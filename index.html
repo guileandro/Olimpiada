@@ -37,7 +37,7 @@ input,select{background:var(--bg);border:2px solid var(--line);border-radius:12p
 .gtop{color:#fff;padding:12px max(3vw,16px);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .gtop h1{font-size:26px;flex:1}
 .luzes{display:flex;gap:8px}.luzes i{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.25);border:2px solid rgba(255,255,255,.6)}
-.luzes i.ok{background:#7CFC9A;border-color:#fff}.luzes i.x{background:#ffb3b3;border-color:#fff}.luzes i.at{box-shadow:0 0 0 4px rgba(255,255,255,.45)}
+.luzes i.ok{background:#7CFC9A;border-color:#fff}.luzes i.x{background:#ffb3b3;border-color:#fff}.luzes i.meio{background:#ffd34d;border-color:#fff}.luzes i.at{box-shadow:0 0 0 4px rgba(255,255,255,.45)}
 .gbody{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:22px;align-items:start}
 .dossie{background:var(--soft);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;position:sticky;top:12px}
 .dossie h2{font-size:24px}
@@ -147,8 +147,9 @@ function confere(d,txt){
 
 /* ---------- código ---------- */
 let INV=1;for(let i=1;i<100000;i++){if((7919*i)%100000===1){INV=i;break}}
-function gerarCodigo(b,mask){const s=Math.floor(Math.random()*100);const v=(s*4+b)*32+mask;const e=(v*7919+12345)%100000;const c=(e*37+11)%97;return String(e).padStart(5,'0')+String(c).padStart(2,'0')}
-function lerCodigo(str){const d=String(str).replace(/\D/g,'');if(d.length!==7)return null;const e=+d.slice(0,5),c=+d.slice(5);if((e*37+11)%97!==c)return null;let v=((e-12345)%100000+100000)%100000;v=(v*INV)%100000;const mask=v%32,b=Math.floor(v/32)%4,s=Math.floor(v/128);if(b<1||b>3||s>99)return null;let n=0;for(let k=0;k<5;k++)if(mask>>k&1)n++;return {b,mask,n}}
+const PTS=[0,10,5,3];
+function gerarCodigo(b,mask){const s=Math.floor(Math.random()*24);const v=(s*4+b)*1024+mask;const e=(v*7919+12345)%100000;const c=(e*37+11)%97;return String(e).padStart(5,'0')+String(c).padStart(2,'0')}
+function lerCodigo(str){const d=String(str).replace(/\D/g,'');if(d.length!==7)return null;const e=+d.slice(0,5),c=+d.slice(5);if((e*37+11)%97!==c)return null;let v=((e-12345)%100000+100000)%100000;v=(v*INV)%100000;const mask=v%1024,b=Math.floor(v/1024)%4,s=Math.floor(v/4096);if(b<1||b>3||s>23)return null;const lv=[];let n=0,pts=0;for(let k=0;k<5;k++){const l=(mask>>(2*k))&3;lv.push(l);if(l)n++;pts+=PTS[l]}return {b,mask,n,pts,lv}}
 const fmtCod=c=>c.slice(0,4)+' '+c.slice(4);
 
 /* ---------- mascotes ---------- */
@@ -240,7 +241,7 @@ function cenaArmarios(J,S){
   });
   const cx=700,cy=250;
   s+=`<rect x="600" y="80" width="200" height="340" rx="16" fill="#59616e"/><circle cx="${cx}" cy="${cy}" r="78" fill="#8b95a3" stroke="#3b4350" stroke-width="8"/><circle cx="${cx}" cy="${cy}" r="30" fill="#3b4350"/>`;
-  for(let k=0;k<5;k++){const a=-Math.PI/2+k*2*Math.PI/5;const f=S.res[k];s+=`<circle cx="${cx+Math.cos(a)*56}" cy="${cy+Math.sin(a)*56}" r="11" fill="${f===1?'#7CFC9A':f===0?'#ff8a80':'#2a3039'}" stroke="#1a1f26" stroke-width="3"/>`}
+  for(let k=0;k<5;k++){const a=-Math.PI/2+k*2*Math.PI/5;const f=S.res[k];s+=`<circle cx="${cx+Math.cos(a)*56}" cy="${cy+Math.sin(a)*56}" r="11" fill="${f===1?'#7CFC9A':f>1?'#ffd34d':f===0?'#ff8a80':'#2a3039'}" stroke="#1a1f26" stroke-width="3"/>`}
   s+=`<text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">COFRE</text><text x="${cx}" y="400" text-anchor="middle" font-size="14" fill="#dfe5ec" font-weight="800">desafios: ${S.res.length} de 5</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Corredor de armários">${s}</svg>`;
 }
@@ -287,16 +288,16 @@ function jogo(b){
   const save=()=>store.set(K,S);
   function render(msg){
     const d=J.desafios[S.i];
-    const luzes=J.desafios.map((_,k)=>`<i class="${S.res[k]===1?'ok':S.res[k]===0?'x':k===S.i?'at':''}"></i>`).join('');
+    const luzes=J.desafios.map((_,k)=>`<i class="${S.res[k]===1?'ok':S.res[k]>1?'meio':S.res[k]===0?'x':k===S.i?'at':''}" title="${S.res[k]!=null?PTS[S.res[k]]+' pontos':''}"></i>`).join('');
     let cena=J.cena==='armarios'?cenaArmarios(J,S):J.cena==='quadro'?cenaQuadro(J,S):cenaMapa(J,S);
     let painel='';
     if(d){
       const modo=d.modo||'digitar',tmax=d.tent||3;
       painel=`<span class="tag" style="background:${J.cor}">Desafio ${S.i+1} de 5</span><div class="en">${esc(d.t)}</div>${d.html||''}`;
-      if(modo==='digitar'&&S.fase==='resolver')painel+=`<form class="term" id="tf"><label for="tin">TERMINAL · tentativa ${S.tent+1} de ${tmax}</label><input id="tin" autocomplete="off" placeholder="digite a resposta"><div class="row"><button type="submit">Enviar</button></div></form>`;
+      if(modo==='digitar'&&S.fase==='resolver')painel+=`<form class="term" id="tf"><label for="tin">TERMINAL · tentativa ${S.tent+1} de ${tmax} · vale ${PTS[Math.min(3,S.tent+1)]} pontos</label><input id="tin" autocomplete="off" placeholder="digite a resposta"><div class="row"><button type="submit">Enviar</button></div></form>`;
       if(modo==='digitar'&&S.fase==='achar')painel+=`<div class="fb info">Resposta aceita! Agora encontrem no cenário ${J.obj==='armário'?'o armário':'a ficha'} com esse valor e cliquem nele.</div>`;
       if(modo==='clique')painel+=`<div class="fb info">Cliquem ${J.cena==='mapa'?'no bairro':'na ficha'} certo no cenário. Chances: ${tmax-S.tent}.</div>`;
-      if(modo==='ponto')painel+=`<div class="fb info">Cliquem no ponto do mapa. Tentativa ${S.tent+1} de ${tmax}.</div>`;
+      if(modo==='ponto')painel+=`<div class="fb info">Cliquem no ponto do mapa. Tentativa ${S.tent+1} de ${tmax}: vale ${PTS[Math.min(3,S.tent+1)]} pontos.</div>`;
       painel+=`<div id="fb" aria-live="polite">${msg||''}</div><div id="dc"></div><button type="button" id="bd">Ver dica do roteiro</button>`;
     }
     app.innerHTML=`<header class="gtop" style="background:${J.cor}"><h1>Bloco ${b} · ${esc(J.titulo)}</h1><div class="luzes" aria-label="Progresso">${luzes}</div><button type="button" id="sair" style="background:#fff;color:#1d1914">Início</button></header>
@@ -331,23 +332,23 @@ function jogo(b){
       if(id===d.alvo){S.abertos[id]='ok';acerto(d)}else{S.tent++;if(S.tent>=(d.tent||3)){S.abertos[d.alvo]='ok';falhou(d)}else{save();render('<div class="fb err">Não é esse. Tentem de novo.</div>')}}
     }
   }
-  function acerto(d){S.res[S.i]=1;proximo('<div class="fb ok">Desafio resolvido! Próximo bilhete liberado.</div>')}
+  function acerto(d){const l=Math.min(3,S.tent+1);S.res[S.i]=l;proximo(`<div class="fb ok">Desafio resolvido na ${l}ª tentativa: +${PTS[l]} pontos! Próximo bilhete liberado.</div>`)}
   function falhou(d){
     const resp=Array.isArray(d.r)?`(${d.r[0]}, ${d.r[1]})`:(d.alvo||d.r);
     if((d.modo||'digitar')==='digitar')S.abertos[d.alvo]=d.item||'ok';
     S.res[S.i]=0;proximo(`<div class="fb err">As tentativas acabaram. A resposta era ${esc(resp)}. Anotem para discutir depois.</div>`)}
-  function proximo(msg){S.i++;S.fase='resolver';S.tent=0;if(S.i>=5&&!S.codigo){let m=0;S.res.forEach((v,k)=>{if(v===1)m|=1<<k});S.codigo=gerarCodigo(b,m)}save();render(msg)}
+  function proximo(msg){S.i++;S.fase='resolver';S.tent=0;if(S.i>=5&&!S.codigo){let m=0;S.res.forEach((v,k)=>{m|=(v||0)<<(2*k)});S.codigo=gerarCodigo(b,m)}save();render(msg)}
   function fim(){
-    const n=S.res.filter(v=>v===1).length;
+    const n=S.res.filter(v=>v>0).length,pts=S.res.reduce((a,v)=>a+PTS[v||0],0);
     const ov=document.createElement('div');ov.className='fim';
-    ov.innerHTML=`<div class="fimbox"><h2 style="color:${J.cor}">Caso encerrado!</h2><p>Vocês resolveram <b>${n} de 5</b> desafios. Chamem o professor e digam o código da equipe:</p><div class="codigo">${fmtCod(S.codigo)}</div><p class="mut">O professor lança o código no painel para registrar os pontos.</p><button type="button" class="prim" id="vcena">Ver o cenário</button></div>`;
+    ov.innerHTML=`<div class="fimbox"><h2 style="color:${J.cor}">Caso encerrado!</h2><p>Vocês resolveram <b>${n} de 5</b> desafios e fizeram <b>${pts} pontos</b> (10 de primeira, 5 na 2ª tentativa, 3 na 3ª). Chamem o professor e digam o código da equipe:</p><div class="codigo">${fmtCod(S.codigo)}</div><p class="mut">O professor lança o código no painel para registrar os pontos.</p><button type="button" class="prim" id="vcena">Ver o cenário</button></div>`;
     document.body.appendChild(ov);$('#vcena').onclick=()=>ov.remove();
   }
   render();
 }
 
 /* ---------- painel do professor ---------- */
-const COLS=[['d1','B1 Ficha',9],['j1','B1 Jogo',5],['d2','B2 Ficha',9],['j2','B2 Jogo',5],['d3','B3 Ficha',9],['j3','B3 Jogo',5],['ol','Olimpíada',99]];
+const COLS=[['d1','B1 Ficha',9],['j1','B1 Jogo',50],['d2','B2 Ficha',9],['j2','B2 Jogo',50],['d3','B3 Ficha',9],['j3','B3 Jogo',50],['ol','Olimpíada',99]];
 let P=store.get('arena3-painel',null)||{teams:[],pts:{},oculto:false,valor:10,usados:{},timer:{dur:1800,left:1800,run:false,end:0},tab:'placar',ol:{i:0}};
 const saveP=()=>store.set('arena3-painel',P);
 const NOMEK={d1:'B1 Ficha',j1:'B1 Jogo',d2:'B2 Ficha',j2:'B2 Jogo',d3:'B3 Ficha',j3:'B3 Jogo',ol:'Olimpíada'};
@@ -356,7 +357,8 @@ function setPt(id,k,v,cod){P.pts[id]=P.pts[id]||{};const old=P.pts[id][k]||0;if(
 function desfazer(i){const e=(P.hist||[])[i];if(!e)return;P.pts[e.id]=P.pts[e.id]||{};P.pts[e.id][e.k]=e.old;if(e.cod&&P.usados[e.cod]===e.id)delete P.usados[e.cod];P.hist.splice(i,1);saveP()}
 function histHTML(){const H=P.hist||[];return `<div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Correções</h3><button type="button" class="prim" data-u="0" ${H.length?'':'disabled'}>Desfazer o último lançamento</button></div><p class="mut" style="margin:6px 0 10px">Lançou na equipe errada ou clicou sem querer? Desfaça a linha. Se for um código, ele fica liberado para ser digitado de novo na equipe certa.</p>${H.length?`<div class="scroll"><table class="lanc"><thead><tr><th>Hora</th><th>Equipe</th><th>Onde</th><th>Mudança</th><th></th></tr></thead><tbody>${H.slice(0,15).map((e,i)=>`<tr><td>${e.h}</td><td style="text-align:left"><b>${esc(nomeT(e.id))}</b></td><td>${NOMEK[e.k]||e.k}${e.cod?' (código)':''}</td><td>${e.old} → ${e.v}</td><td><button type="button" data-u="${i}">Desfazer</button></td></tr>`).join('')}</tbody></table></div>`:'<p style="margin:0">Nenhum lançamento ainda.</p>'}</div>`}
 function ligaHist(c,re){c.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{desfazer(+b.dataset.u);re()})}
-const total=t=>COLS.reduce((a,[k])=>a+((P.pts[t.id]||{})[k]||0),0)*P.valor;
+const ptsK=(id,k)=>{const v=((P.pts[id]||{})[k]||0);return k[0]==='j'?v:v*P.valor};
+const total=t=>COLS.reduce((a,[k])=>a+ptsK(t.id,k),0);
 let tick=null,audio=null,olS={fase:'aberta',bloq:[],resp:null,ver:false};
 function beep(){try{if(!audio)return;[0,.4,.8].forEach(t=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.25,audio.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+t+.35);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.36)})}catch(e){}}
 const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
@@ -427,23 +429,24 @@ function vLancar(){
   }else{
     corpo=`<p class="mut" style="margin:0 0 12px"><b>1.</b> Marque quantos dos 9 exercícios do trio estão corretos na ficha-resposta. <b>2.</b> Digite o código que a equipe ditar e clique em Validar: os acertos do jogo são marcados sozinhos. Se precisar, ajuste clicando nos números.</p>${P.teams.map(t=>`<div class="lrow"><div class="lteam mtiny">${mascote(t.seed)}<b>${esc(t.nome)}</b></div>
     <div class="lgrp"><span class="llab">Ficha do trio (exercícios certos, de 9)</span><div class="row" style="gap:5px;max-width:480px">${pills(t.id,'d'+lb,9)}</div></div>
-    <div class="lgrp"><span class="llab">Jogo (desafios certos)</span><form class="row" data-f="${t.id}" style="gap:6px"><input placeholder="código" inputmode="numeric" aria-label="Código de ${esc(t.nome)}" style="width:130px;font-weight:900"><button type="submit" class="prim">Validar</button></form><div class="row" style="gap:6px;margin-top:6px">${pills(t.id,'j'+lb,5)}</div>${msgs[t.id]||''}</div>
-    <div class="lpts">${((g(t.id)['d'+lb]||0)+(g(t.id)['j'+lb]||0))*P.valor}<span>pontos no bloco</span></div></div>`).join('')}`;
+    <div class="lgrp"><span class="llab">Jogo (pontos: 10 de primeira, 5 na 2ª, 3 na 3ª)</span><form class="row" data-f="${t.id}" style="gap:6px"><input placeholder="código" inputmode="numeric" aria-label="Código de ${esc(t.nome)}" style="width:130px;font-weight:900"><button type="submit" class="prim">Validar</button></form><div class="row" style="gap:6px;margin-top:6px"><span class="step"><button type="button" data-j="${t.id}|-1" aria-label="Menos 1 ponto">−</button><b style="font-size:22px;min-width:44px;text-align:center">${g(t.id)['j'+lb]||0}</b><button type="button" data-j="${t.id}|1" aria-label="Mais 1 ponto">+</button></span><span class="mut" style="font-size:14px">de 50 pontos</span></div>${msgs[t.id]||''}</div>
+    <div class="lpts">${ptsK(t.id,'d'+lb)+ptsK(t.id,'j'+lb)}<span>pontos no bloco</span></div></div>`).join('')}`;
   }
   c.innerHTML=`<div class="tabs" style="margin-bottom:10px">${seg}</div>${corpo}${histHTML()}`;ligaHist(c,vLancar);
   c.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{const k=b.dataset.lb;P.lb=k==='ol'?'ol':+k;msgs={};saveP();vLancar()});
   c.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const [id,k,n]=b.dataset.p.split('|');setPt(id,k,+n);vLancar()});
   c.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const [id,dv]=b.dataset.a.split('|');setPt(id,'ol',Math.max(0,(g(id).ol||0)+(+dv)));vLancar()});
+  c.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const [id,dv]=b.dataset.j.split('|');setPt(id,'j'+lb,Math.min(50,Math.max(0,(g(id)['j'+lb]||0)+(+dv))));vLancar()});
   c.querySelectorAll('[data-f]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const id=f.dataset.f,cod=f.querySelector('input').value.replace(/\D/g,''),r=lerCodigo(cod);
     if(!r)msgs[id]='<div class="fb err" style="margin-top:6px">Código inválido. Confira os 7 números.</div>';
     else if(r.b!==lb)msgs[id]=`<div class="fb err" style="margin-top:6px">Esse código é do Bloco ${r.b}, não do Bloco ${lb}.</div>`;
     else if(P.usados[cod]&&P.usados[cod]!==id)msgs[id]=`<div class="fb err" style="margin-top:6px">Código já usado por ${esc((P.teams.find(t=>t.id===P.usados[cod])||{nome:'outra equipe'}).nome)}.</div>`;
-    else{setPt(id,'j'+lb,r.n,cod);msgs[id]=`<div class="fb ok" style="margin-top:6px">Código válido: ${r.n} de 5 desafios.</div>`}
+    else{setPt(id,'j'+lb,r.pts,cod);msgs[id]=`<div class="fb ok" style="margin-top:6px">Código válido: ${r.pts} pontos (${r.lv.map((l,k)=>'D'+(k+1)+': '+(l?l+'ª':'erro')).join(' · ')}).</div>`}
     vLancar()});
 }
 function vEquipes(){
   const c=$('#conteudo');
-  c.innerHTML=`<div class="box" style="margin-top:0"><h3>Cadastrar equipes</h3><form class="row" id="fe"><input id="ne" placeholder="Nome da equipe" aria-label="Nome da equipe" style="flex:1;max-width:340px"><button type="submit" class="prim">Adicionar</button></form><div class="row" style="margin-top:10px"><button type="button" id="auto">Criar Trio 1 a Trio 10</button><label class="row">Pontos por acerto <input id="val" type="number" min="1" value="${P.valor}" style="width:90px"></label></div></div>
+  c.innerHTML=`<div class="box" style="margin-top:0"><h3>Cadastrar equipes</h3><form class="row" id="fe"><input id="ne" placeholder="Nome da equipe" aria-label="Nome da equipe" style="flex:1;max-width:340px"><button type="submit" class="prim">Adicionar</button></form><div class="row" style="margin-top:10px"><button type="button" id="auto">Criar Trio 1 a Trio 10</button><label class="row">Pontos por acerto (fichas e olimpíada) <input id="val" type="number" min="1" value="${P.valor}" style="width:90px"></label></div></div>
   <div class="placar" style="margin-top:18px">${P.teams.map(t=>`<div class="team">${mascote(t.seed)}<input value="${esc(t.nome)}" data-n="${t.id}" aria-label="Nome" style="width:100%;text-align:center;font-weight:900"><div class="row" style="justify-content:center;margin-top:8px"><button type="button" data-m="${t.id}">Novo mascote</button><button type="button" data-x="${t.id}">Remover</button></div></div>`).join('')}</div>
   <div class="box"><h3>Zerar a aula</h3><p class="mut" style="margin-top:0">Apaga os pontos e os códigos usados, mantendo as equipes.</p><button type="button" id="zera">Zerar pontos</button></div>`;
   const novo=n=>({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome:n,seed:Math.floor(Math.random()*1e9)});
