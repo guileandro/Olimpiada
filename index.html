@@ -302,9 +302,9 @@ function jogo(b){
     }
     app.innerHTML=`<header class="gtop" style="background:${J.cor}"><h1>Bloco ${b} · ${esc(J.titulo)}</h1><div class="luzes" aria-label="Progresso">${luzes}</div><button type="button" id="sair" style="background:#fff;color:#1d1914">Início</button></header>
     <main class="wrap"><div class="gbody"><aside class="dossie"><h2>Dossiê</h2><p class="mut" style="margin:0">${esc(J.intro)}</p>${painel}</aside><section class="cena" id="cena">${cena}${J.cena==='mapa'?'<div class="coord" id="coord">( , )</div>':''}</section></div>
-    <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" id="rst" class="mut">Reiniciar este jogo</button></div></main>`;
+    <details style="margin-top:24px;text-align:right" class="mut"><summary style="cursor:pointer;font-size:14px">Professor</summary><form id="rst" class="row" style="justify-content:flex-end;margin-top:8px"><input id="rsp" type="password" autocomplete="off" placeholder="senha do professor" aria-label="Senha do professor" style="width:200px"><button type="submit">Reiniciar jogo</button></form><div id="rse" aria-live="polite"></div></details></main>`;
     $('#sair').onclick=()=>{location.hash=''};
-    $('#rst').onclick=e=>{if(e.target.dataset.c){localStorage.removeItem(K);try{localStorage.removeItem('arena3-lib-'+b)}catch(x){}if(TRAVA[b]){location.hash='';return}S=store.get(K,null)||{i:0,fase:'resolver',tent:0,res:[],abertos:{},marcas:[],codigo:null,dicas:0};render()}else{e.target.dataset.c=1;e.target.textContent='Clique de novo para apagar o progresso'}};
+    $('#rst').onsubmit=e=>{e.preventDefault();if(hs($('#rsp').value)!==193415488){$('#rse').innerHTML='<div class="fb err" style="margin-top:8px">Senha incorreta.</div>';$('#rsp').value='';return}localStorage.removeItem(K);try{localStorage.removeItem('arena3-lib-'+b)}catch(x){}if(TRAVA[b]){location.hash='';return}S={i:0,fase:'resolver',tent:0,res:[],abertos:{},marcas:[],codigo:null,dicas:0};render()};
     if(!d){fim();return}
     $('#bd').onclick=()=>{$('#dc').innerHTML=`<div class="dica"><b>Dica:</b> ${esc(d.dica)}</div>`;$('#bd').remove();S.dicas++;save()};
     const tf=$('#tf');
